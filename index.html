@@ -2957,10 +2957,11 @@ window.dvStatusPeopleClear=()=>{DV.sfrom=DV.sto='';DV.se='';DV.sa='';DV.slim=40;
 /* v16.43 โดนัทชาร์ตสัดส่วนงานที่กำลังทำแต่ละขั้นตอน (สีตาม STEPCOL) · กลางวงแสดงจำนวนรวม */
 /* ===== v16.47 กราฟวงแหวนแบบใหม่ (ใหญ่ขึ้น + legend กดกรองได้ + ชี้แล้วไฮไลต์) ===== */
 function dvDonut(segs,total,over,opt={}){let R=78,SW=26,C=2*Math.PI*R,off=0,tot=total||segs.reduce((s,x)=>s+x.n,0),sum=Math.max(1,tot);
- let rc=typeof BD==="undefined"||BD.view==="bento",multi=segs.filter(z=>z.n>0).length>1;if(rc)SW=20;
+ let rc=typeof BD==="undefined"||BD.view==="bento",multi=segs.filter(z=>z.n>0).length>1;if(rc)SW=18;
  let arcs=segs.map((s,i)=>{if(!(s.n>0))return"";let len=C*s.n/sum,gap=multi?Math.min(2,len/3):0,cap=0,dash=Math.max(0,len-gap),st=off;
-  if(rc&&multi){gap=6;cap=SW;dash=Math.max(.01,len-gap-cap);st=off+gap/2+cap/2}
-  let a=`<circle class="dv-arc" data-i="${i}" r="${R}" cx="100" cy="100" fill="none" stroke="${s.col}" stroke-width="${SW}"${rc&&multi?' stroke-linecap="round"':''} stroke-dasharray="${dash.toFixed(2)} ${(C-dash).toFixed(2)}" stroke-dashoffset="${(-st).toFixed(2)}" transform="rotate(-90 100 100)"><title>${mEsc(s.label)}: ${s.n} (${Math.round(s.n/sum*100)}%)</title></circle>`;off+=len;return a}).join("");
+  /* v16.87 ปลายตัดตรง + ช่องคั่นเท่ากัน (ปลายมนทำให้ส่วนเล็กพองเป็นก้อน) · ส่วนเล็กมากยังเห็นอย่างน้อย 1.5 หน่วย */
+  if(rc&&multi){gap=Math.min(3.5,len*.35);dash=Math.max(1.5,len-gap);st=off+gap/2}
+  let a=`<circle class="dv-arc" data-i="${i}" r="${R}" cx="100" cy="100" fill="none" stroke="${s.col}" stroke-width="${SW}" stroke-dasharray="${dash.toFixed(2)} ${(C-dash).toFixed(2)}" stroke-dashoffset="${(-st).toFixed(2)}" transform="rotate(-90 100 100)"><title>${mEsc(s.label)}: ${s.n} (${Math.round(s.n/sum*100)}%)</title></circle>`;off+=len;return a}).join("");
  let leg=segs.map((s,i)=>{let pct=tot?Math.round(s.n/sum*100):0,click=opt.click?opt.click(s,i):"";return`<li class="${s.n?"":"zero"}${s.on?" on":""}"><button type="button" onmouseenter="dvDnHl(this,${i})" onmouseleave="dvDnHl(this,-1)" onfocus="dvDnHl(this,${i})" onblur="dvDnHl(this,-1)"${click?` onclick="${click}"`:" tabindex=\"-1\""} aria-label="${mEsc(s.label)} ${s.n} งาน ${pct}%"><i style="background:${s.col}"></i><span>${mEsc(s.label)}</span><b>${dvNum(s.n)}</b><em>${pct}%</em></button></li>`}).join("");
  return`<div class="dv-dn${opt.cls?" "+opt.cls:""}"><svg class="dv-donut" viewBox="0 0 200 200" role="img" aria-label="${mEsc(opt.aria||"สัดส่วนงานที่กำลังทำแต่ละขั้นตอน")} รวม ${tot} งาน"><circle r="${R}" cx="100" cy="100" fill="none" stroke="${rc?"rgba(16,42,100,.05)":"#EEF1F5"}" stroke-width="${SW}"/>${arcs}<text x="100" y="${over?94:100}" text-anchor="middle" class="dv-donut-n">${dvNum(tot)}</text><text x="100" y="${over?118:124}" text-anchor="middle" class="dv-donut-l">${mEsc(opt.center||"กำลังทำ")}</text>${over?`<text x="100" y="140" text-anchor="middle" class="dv-donut-o">ค้าง ${over}</text>`:""}</svg><ul class="dv-dleg">${leg}</ul></div>`}
 window.dvDnHl=(el,i)=>{let w=el.closest(".dv-dn");if(!w)return;w.classList.toggle("hl",i>=0);w.querySelectorAll(".dv-arc").forEach(c=>c.classList.toggle("on",Number(c.dataset.i)===i))};
@@ -4314,7 +4315,7 @@ function mDashRender(){let importable=new Set(mImportCandidates().map(mImportKey
 function mNavInject(){return;/* v15: Teams Monitor รวมอยู่ในแดชบอร์ดแล้ว */if(M.role==="sales"||M.role==="viewer"||document.getElementById("nav-teams"))return;let items=[...document.querySelectorAll(".sidebar .nav-item")],ref=items.find(x=>x.textContent.includes("ติดตาม Sales"))||items.pop();if(!ref)return;
  let n=document.createElement("button");n.id="nav-teams";n.type="button";n.className="nav-item";n.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg><span>Teams Monitor</span>';n.onclick=()=>mDash();ref.after(n)}
 /* แจ้งเตือนมุมขวาล่าง (ใช้กับงานอัตโนมัติ) */
-var M_VER="v16.86";
+var M_VER="v16.87";
 /* เติม Project Code อัตโนมัติเมื่อเปิดหน้าต่าง Service Request (ช่องว่างเท่านั้น, แก้ได้) */
 function mCodeAuto(){let el=[...document.querySelectorAll("input[name=code]")].find(x=>!x.closest("#dashv"));if(!el||el.dataset.auto)return;el.dataset.auto="1";mCodeDupWatch(el);mOnBehalfUI(el);if(el.value||!M.profile)return;
  let r;try{r=mNextCode(M.profile.email,M.profile.name)}catch(e){console.warn("[9D] code",e);return}
