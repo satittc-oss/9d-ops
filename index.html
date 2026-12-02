@@ -1839,7 +1839,13 @@ function dvKpi(label,value,sub,cls){return`<div class="dv-kpi ${cls||""}"><span 
 var DV_CHART_ID=0;
 function dvBars(rows,opt={}){rows=rows.map(r=>({...r,v:Number.isFinite(Number(r.v))?Math.max(0,Number(r.v)):0}));if(!rows.length)return`<p class="dv-empty">${mEsc(opt.empty||'ยังไม่มีข้อมูลในช่วงนี้')}</p>`;let max=Math.max(1,...rows.map(r=>r.v)),colors=['#005cb9','#327aa8','#25827b','#7263a7','#b16c35'];
  return`<div class="dv-bars ws-bars">${rows.map((r,i)=>`<div class="dv-bar" data-tip="${mEsc(r.tip||r.label+': '+dvNum(r.v))}" tabindex="0" aria-label="${mEsc(r.label+': '+dvNum(r.v)+' '+(opt.unit||''))}" style="--bar-color:${colors[i%colors.length]}"><span class="dv-bl" title="${mEsc(r.label)}"><em class="ws-rank">${i+1}</em><span class="ws-bar-label">${mEsc(r.label)}</span></span><span class="dv-bt"><i style="width:${r.v?Math.max(2,r.v/max*100):0}%"></i></span><span class="dv-bv">${dvNum(r.v)}${opt.unit?` <em>${mEsc(opt.unit)}</em>`:''}</span></div>`).join('')}</div>`}
+/* v16.86 กราฟแท่งแนวตั้งทรงเม็ดยา (แบบการ์ด "ผลงานช่วงนี้") ใช้แทนเส้นเมื่อจุด ≤ 62 และเปิดธีมใหม่ */
+function dvCols(pts,weekly,today,sum,mx,peak){let n=pts.length,last=n-1,every=n<=10?1:n<=20?2:n<=35?5:7,u=weekly?'สัปดาห์':'วัน',avg=(sum/n).toLocaleString('th-TH',{maximumFractionDigits:1});
+ let cols=pts.map((p,i)=>{let h=mx?Math.max(p.v?6:0,p.v/mx*100):0,lab=(weekly?'สัปดาห์ ':'')+dvTH(p.d),cls=(i===peak&&mx?' pk':'')+(i===last?' last':''),show=(i===peak&&mx)||i===last;
+  return`<div class="dv-bar dv-col${cls}" tabindex="0" data-tip="${mEsc(lab+': '+dvNum(p.v)+' ข้อความ')}" aria-label="${mEsc(lab+' '+dvNum(p.v)+' ข้อความ')}"><span class="t"><i style="height:${h.toFixed(1)}%"><b class="${show?'':'h'}">${dvNum(p.v)}</b></i></span><small>${i%every===0||i===last?mEsc(dvTH(p.d)):''}</small></div>`}).join('');
+ return`<div class="ws-chart-summary"><span><b>${dvNum(sum)}</b> ข้อความในช่วงนี้</span><span>เฉลี่ย <b>${avg}</b> / ${u}</span><span>สูงสุด <b>${dvNum(mx)}</b> · ${weekly?'สัปดาห์ ':''}${dvTH(pts[peak].d)}</span></div><div class="dv-cols" role="group" aria-label="ข้อความใน Teams ต่อ${u}" style="--n:${n}">${cols}</div><p class="ws-chart-note">${today?'วันนี้ยังไม่สิ้นสุด · ยอดอาจเพิ่มระหว่างวัน · ':''}ชี้หรือแตะแท่งเพื่อดูจำนวน</p>`}
 function dvLine(points,w){let pts=points.map(p=>({...p,v:Number.isFinite(Number(p.v))?Math.max(0,Number(p.v)):0}));if(!pts.length)return'<p class="dv-empty">ยังไม่มีข้อมูลในช่วงนี้</p>';w=Math.max(240,Number(w)||500);let h=220,L=36,R=16,T=28,B=30,iw=w-L-R,ih=h-T-B,mx=Math.max(...pts.map(p=>p.v),0),step=mx<=4?1:Math.pow(10,Math.floor(Math.log10(mx/4))),top=Math.max(4,Math.ceil(mx/(step*4))*step*4),ticks=[0,top/4,top/2,top*3/4,top],peak=pts.findIndex(p=>p.v===mx),sum=pts.reduce((s,p)=>s+p.v,0),id='ws-area-'+(++DV_CHART_ID),weekly=!!pts[0].wk,today=pts.some(p=>p.wk?dvToday()>=p.d&&dvToday()<=p.e:p.d===dvToday());
+ if(pts.length<=62&&(typeof BD==="undefined"||BD.view==="bento"))return dvCols(pts,weekly,today,sum,mx,peak);
  let X=i=>L+(pts.length<2?iw/2:i*iw/(pts.length-1)),Y=v=>T+ih-v/top*ih,path=pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+','+Y(p.v).toFixed(1)).join(''),area=path+`L${X(pts.length-1)},${Y(0)}L${X(0)},${Y(0)}Z`,xl=[0,Math.floor((pts.length-1)/2),pts.length-1].filter((v,i,a)=>a.indexOf(v)===i),summary=`รวม ${dvNum(sum)} ข้อความ · เฉลี่ย ${(sum/pts.length).toLocaleString('th-TH',{maximumFractionDigits:1})} ต่อ${weekly?'สัปดาห์':'วัน'}`;
  return`<div class="ws-chart-summary"><span><b>${dvNum(sum)}</b> ข้อความในช่วงนี้</span><span>เฉลี่ย <b>${(sum/pts.length).toLocaleString('th-TH',{maximumFractionDigits:1})}</b> / ${weekly?'สัปดาห์':'วัน'}</span><span>สูงสุด <b>${dvNum(mx)}</b> · ${weekly?'สัปดาห์ ':''}${dvTH(pts[peak].d)}</span></div><svg class="dv-line ws-line" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="ข้อความใน Teams ต่อ${weekly?'สัปดาห์':'วัน'}: ${mEsc(summary)}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2584ca" stop-opacity=".3"/><stop offset="100%" stop-color="#2584ca" stop-opacity=".02"/></linearGradient></defs>
  ${ticks.map(t=>`<line x1="${L}" x2="${L+iw}" y1="${Y(t)}" y2="${Y(t)}" class="dv-grid"/><text x="${L-8}" y="${Y(t)+4}" text-anchor="end" class="dv-ax">${dvNum(t)}</text>`).join('')}
@@ -2951,9 +2957,12 @@ window.dvStatusPeopleClear=()=>{DV.sfrom=DV.sto='';DV.se='';DV.sa='';DV.slim=40;
 /* v16.43 โดนัทชาร์ตสัดส่วนงานที่กำลังทำแต่ละขั้นตอน (สีตาม STEPCOL) · กลางวงแสดงจำนวนรวม */
 /* ===== v16.47 กราฟวงแหวนแบบใหม่ (ใหญ่ขึ้น + legend กดกรองได้ + ชี้แล้วไฮไลต์) ===== */
 function dvDonut(segs,total,over,opt={}){let R=78,SW=26,C=2*Math.PI*R,off=0,tot=total||segs.reduce((s,x)=>s+x.n,0),sum=Math.max(1,tot);
- let arcs=segs.map((s,i)=>{if(!(s.n>0))return"";let len=C*s.n/sum,gap=segs.filter(z=>z.n>0).length>1?Math.min(2,len/3):0,a=`<circle class="dv-arc" data-i="${i}" r="${R}" cx="100" cy="100" fill="none" stroke="${s.col}" stroke-width="${SW}" stroke-dasharray="${Math.max(0,len-gap).toFixed(2)} ${(C-len+gap).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 100 100)"><title>${mEsc(s.label)}: ${s.n} (${Math.round(s.n/sum*100)}%)</title></circle>`;off+=len;return a}).join("");
+ let rc=typeof BD==="undefined"||BD.view==="bento",multi=segs.filter(z=>z.n>0).length>1;if(rc)SW=20;
+ let arcs=segs.map((s,i)=>{if(!(s.n>0))return"";let len=C*s.n/sum,gap=multi?Math.min(2,len/3):0,cap=0,dash=Math.max(0,len-gap),st=off;
+  if(rc&&multi){gap=6;cap=SW;dash=Math.max(.01,len-gap-cap);st=off+gap/2+cap/2}
+  let a=`<circle class="dv-arc" data-i="${i}" r="${R}" cx="100" cy="100" fill="none" stroke="${s.col}" stroke-width="${SW}"${rc&&multi?' stroke-linecap="round"':''} stroke-dasharray="${dash.toFixed(2)} ${(C-dash).toFixed(2)}" stroke-dashoffset="${(-st).toFixed(2)}" transform="rotate(-90 100 100)"><title>${mEsc(s.label)}: ${s.n} (${Math.round(s.n/sum*100)}%)</title></circle>`;off+=len;return a}).join("");
  let leg=segs.map((s,i)=>{let pct=tot?Math.round(s.n/sum*100):0,click=opt.click?opt.click(s,i):"";return`<li class="${s.n?"":"zero"}${s.on?" on":""}"><button type="button" onmouseenter="dvDnHl(this,${i})" onmouseleave="dvDnHl(this,-1)" onfocus="dvDnHl(this,${i})" onblur="dvDnHl(this,-1)"${click?` onclick="${click}"`:" tabindex=\"-1\""} aria-label="${mEsc(s.label)} ${s.n} งาน ${pct}%"><i style="background:${s.col}"></i><span>${mEsc(s.label)}</span><b>${dvNum(s.n)}</b><em>${pct}%</em></button></li>`}).join("");
- return`<div class="dv-dn${opt.cls?" "+opt.cls:""}"><svg class="dv-donut" viewBox="0 0 200 200" role="img" aria-label="${mEsc(opt.aria||"สัดส่วนงานที่กำลังทำแต่ละขั้นตอน")} รวม ${tot} งาน"><circle r="${R}" cx="100" cy="100" fill="none" stroke="#EEF1F5" stroke-width="${SW}"/>${arcs}<text x="100" y="${over?94:100}" text-anchor="middle" class="dv-donut-n">${dvNum(tot)}</text><text x="100" y="${over?118:124}" text-anchor="middle" class="dv-donut-l">${mEsc(opt.center||"กำลังทำ")}</text>${over?`<text x="100" y="140" text-anchor="middle" class="dv-donut-o">ค้าง ${over}</text>`:""}</svg><ul class="dv-dleg">${leg}</ul></div>`}
+ return`<div class="dv-dn${opt.cls?" "+opt.cls:""}"><svg class="dv-donut" viewBox="0 0 200 200" role="img" aria-label="${mEsc(opt.aria||"สัดส่วนงานที่กำลังทำแต่ละขั้นตอน")} รวม ${tot} งาน"><circle r="${R}" cx="100" cy="100" fill="none" stroke="${rc?"rgba(16,42,100,.05)":"#EEF1F5"}" stroke-width="${SW}"/>${arcs}<text x="100" y="${over?94:100}" text-anchor="middle" class="dv-donut-n">${dvNum(tot)}</text><text x="100" y="${over?118:124}" text-anchor="middle" class="dv-donut-l">${mEsc(opt.center||"กำลังทำ")}</text>${over?`<text x="100" y="140" text-anchor="middle" class="dv-donut-o">ค้าง ${over}</text>`:""}</svg><ul class="dv-dleg">${leg}</ul></div>`}
 window.dvDnHl=(el,i)=>{let w=el.closest(".dv-dn");if(!w)return;w.classList.toggle("hl",i>=0);w.querySelectorAll(".dv-arc").forEach(c=>c.classList.toggle("on",Number(c.dataset.i)===i))};
 
 /* ===== v16.72 หน้าภาพรวม: กล่อง "วันนี้ต้องทำอะไร" (บนสุด) ===== */
@@ -4305,7 +4314,7 @@ function mDashRender(){let importable=new Set(mImportCandidates().map(mImportKey
 function mNavInject(){return;/* v15: Teams Monitor รวมอยู่ในแดชบอร์ดแล้ว */if(M.role==="sales"||M.role==="viewer"||document.getElementById("nav-teams"))return;let items=[...document.querySelectorAll(".sidebar .nav-item")],ref=items.find(x=>x.textContent.includes("ติดตาม Sales"))||items.pop();if(!ref)return;
  let n=document.createElement("button");n.id="nav-teams";n.type="button";n.className="nav-item";n.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg><span>Teams Monitor</span>';n.onclick=()=>mDash();ref.after(n)}
 /* แจ้งเตือนมุมขวาล่าง (ใช้กับงานอัตโนมัติ) */
-var M_VER="v16.85";
+var M_VER="v16.86";
 /* เติม Project Code อัตโนมัติเมื่อเปิดหน้าต่าง Service Request (ช่องว่างเท่านั้น, แก้ได้) */
 function mCodeAuto(){let el=[...document.querySelectorAll("input[name=code]")].find(x=>!x.closest("#dashv"));if(!el||el.dataset.auto)return;el.dataset.auto="1";mCodeDupWatch(el);mOnBehalfUI(el);if(el.value||!M.profile)return;
  let r;try{r=mNextCode(M.profile.email,M.profile.name)}catch(e){console.warn("[9D] code",e);return}
@@ -6752,5 +6761,59 @@ body.ui-glass .topbar{border-top:0!important}
 @media (max-width:640px){.offline-notice.ob2{padding-top:6px!important;padding-bottom:6px!important;padding-right:10px!important;min-height:44px}.ob2 .ob-chip span,.ob2 .ob-role.ok span{display:none}.ob2 .ob-chip{padding:0 9px}.ob2 .ob-user b{max-width:96px;overflow:hidden;text-overflow:ellipsis}.ob2 .ob-role.ok{padding:0 7px}.ob2 .ob-l,.ob2 .ob-r{gap:4px}.ob2 .ob-st{background:none;padding:0 2px}.ob2 .ob-user{padding-right:9px}.ob2 .ob-chip{padding:0 8px}}
 @media (max-width:420px){.ob2 .ob-role:not(.ok){display:none}}
 @media (prefers-reduced-motion:reduce){.ob2 .ob-st .dot{animation:none}.ob2 .ob-chip:hover{transform:none}}
+</style>
+<style id="v1686">
+/* ===== v16.86 กราฟ · หลอดวัด · ตัวเลือก — รูปแบบเดียวกับหน้าภาพรวม Bento ใช้ทุกหน้า ===== */
+/* กราฟแท่งแนวตั้ง (dvCols) */
+.dv-cols{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:clamp(2px,.55vw,8px);align-items:end;height:230px;padding:30px 2px 0}
+.dv-col{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;min-width:0;outline:none;cursor:default}
+.dv-col .t{flex:1;width:100%;max-width:34px;display:flex;align-items:flex-end;border-radius:999px;background:rgba(16,42,100,.05)}
+.dv-col .t i{position:relative;display:block;width:100%;border-radius:999px;background:#CFE2F8;transition:background .2s,height .6s cubic-bezier(.2,.8,.2,1)}
+.dv-col.last .t i{background:#9CC7F0}
+.dv-col.pk .t i,.dv-col:hover .t i,.dv-col:focus-visible .t i{background:linear-gradient(180deg,#00ADEF,var(--ws-accent,#005CB9))}
+.dv-col b{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:1;font-size:11.5px;font-weight:600;line-height:1.5;padding:0 7px;border-radius:999px;background:#fff;color:#141A26;box-shadow:0 2px 8px rgba(16,42,100,.14);white-space:nowrap;font-variant-numeric:tabular-nums}
+.dv-col.pk b{background:var(--ws-accent,#005CB9);color:#fff}
+.dv-col b.h{display:none}.dv-col:hover b.h,.dv-col:focus-visible b.h{display:block}
+.dv-col:focus-visible .t{outline:2px solid var(--ws-accent,#005CB9);outline-offset:2px}
+.dv-col small{height:14px;font-size:11px;color:#7D89A0;white-space:nowrap}
+.dv-col:first-child small{align-self:flex-start}.dv-col:last-child small{align-self:flex-end}
+.dv-col:first-child b{left:0;transform:none}.dv-col:last-child b{left:auto;right:0;transform:none}
+body.ui-glass #dashv .bo-head{background:var(--g-hero)!important;border:0!important;border-radius:24px!important;box-shadow:0 18px 40px -20px rgba(0,60,160,.6)!important;color:#fff}
+body.ui-glass #dashv .bo-head::after{display:none!important}
+body.ui-glass #dashv :is(.bo-head,.dv-head) .dv-eyebrow{color:rgba(255,255,255,.7)!important}
+body.ui-glass #dashv .bo-head :is(h1,h2){color:#fff!important}
+body.ui-glass #dashv .bo-head p:not(.dv-eyebrow){color:rgba(255,255,255,.82)!important}
+/* หลอดวัดแนวนอน */
+body.ui-glass .dv-bt{height:12px!important;border-radius:999px!important;background:rgba(16,42,100,.06)!important;overflow:hidden}
+body.ui-glass .dv-bt i{display:block;height:100%;border-radius:999px!important;background:linear-gradient(90deg,color-mix(in srgb,var(--bar-color,#005CB9) 45%,#fff),var(--bar-color,#005CB9))!important}
+body.ui-glass .ws-rank{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(16,42,100,.07);font-style:normal;font-size:11px}
+body.ui-glass .dv-stepbar .t{height:12px;background:rgba(16,42,100,.06)}
+body.ui-glass .dv-sbr .tr{background:transparent!important;overflow:visible!important;height:12px!important;border-radius:0!important}
+body.ui-glass .dv-sbr .bar{gap:4px!important;overflow:visible!important;border-radius:0!important}
+body.ui-glass .dv-sbr .bar i{border-radius:999px!important;min-width:8px!important}
+body.ui-glass .main-content .workload-track{height:10px!important;border-radius:999px!important;background:rgba(16,42,100,.07)!important;overflow:hidden}
+body.ui-glass .main-content .workload-track>span{display:block;height:100%;border-radius:999px!important;background:linear-gradient(90deg,#00ADEF,var(--ws-accent,#005CB9))!important}
+/* ตัวเลือก / แท็บ: กล่องกระจก + รายการที่เลือกเป็นแผ่นสีหลัก (แบบวันที่เลือกในปฏิทิน) */
+body.ui-glass :is(#dashv,.main-content) :is(.dv-seg,.dataset-switch,.settings-tabs,.bo-nav,.dv-utabs){display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px!important;border-radius:18px!important;background:rgba(255,255,255,.72)!important;border:1px solid #fff!important;box-shadow:0 8px 22px -16px rgba(16,42,100,.35)!important}
+body.ui-glass :is(#dashv,.main-content) :is(.dv-seg,.dataset-switch,.settings-tabs,.bo-nav,.dv-utabs)>:is(button,a){border-radius:14px!important;min-height:36px;padding:0 14px!important;border:0!important;background:transparent!important;color:#4A5468!important;font-weight:500;box-shadow:none!important;transition:background .18s,color .18s,box-shadow .18s}
+body.ui-glass :is(#dashv,.main-content) :is(.dv-seg,.dataset-switch,.settings-tabs,.bo-nav,.dv-utabs)>:is(button,a):hover{background:rgba(16,42,100,.06)!important;color:#141A26!important}
+body.ui-glass :is(#dashv,.main-content) :is(.dv-seg,.dataset-switch,.settings-tabs,.bo-nav,.dv-utabs)>:is(.on,.active,[aria-pressed="true"],[aria-selected="true"],[aria-current="page"]){background:var(--ws-accent,#005CB9)!important;color:#fff!important;font-weight:600;box-shadow:0 10px 20px -10px rgba(16,42,100,.6)!important}
+body.ui-glass :is(#dashv,.main-content) :is(.dv-seg,.dataset-switch,.settings-tabs,.bo-nav,.dv-utabs)>:is(.on,.active,[aria-pressed="true"],[aria-selected="true"],[aria-current="page"]) :is(em,small,span){color:rgba(255,255,255,.78)!important;background:transparent!important}
+body.ui-glass :is(#dashv,.main-content) :is(.dv-seg,.dataset-switch,.settings-tabs,.bo-nav,.dv-utabs)>:is(.on,.active,[aria-pressed="true"],[aria-selected="true"],[aria-current="page"]) :is(b,strong,svg){color:#fff!important}
+body.ui-glass :is(#dashv,.main-content) :is(.dv-seg,.settings-tabs)>:is(button,a) :is(em,span){font-style:normal;margin-left:4px;padding:0 7px;border-radius:999px;background:rgba(16,42,100,.07);font-size:11.5px}
+/* แท็บสองบรรทัด (งานเซอร์วิส) = แผ่นแบบวันในปฏิทิน */
+body.ui-glass #dashv .dv-utabs>button{flex-direction:column;align-items:center;justify-content:center;min-height:56px;padding:6px 18px!important;margin:0!important}
+body.ui-glass #dashv .dv-utabs>button small{font-size:11.5px}
+/* แผงมืด (ศูนย์ข้อมูลงาน) */
+body.ui-glass #dashv .rk-noc .dv-seg{background:rgba(255,255,255,.08)!important;border-color:rgba(255,255,255,.14)!important;box-shadow:none!important}
+body.ui-glass #dashv .rk-noc .dv-seg>button:not(.on){color:rgba(255,255,255,.75)!important}
+body.ui-glass #dashv .rk-noc .dv-seg>button:not(.on):hover{background:rgba(255,255,255,.08)!important;color:#fff!important}
+/* หัว Hero คงแบบขาวบนน้ำเงิน */
+body.ui-glass #dashv .dv-head .dv-seg>button:not(.on){color:rgba(255,255,255,.85)!important}
+body.ui-glass #dashv .dv-head .dv-seg>button:not(.on):hover{background:rgba(255,255,255,.12)!important;color:#fff!important}
+body.ui-glass #dashv .dv-head .dv-seg>button.on{background:#fff!important;color:var(--ws-accent,#005CB9)!important}
+body.ui-glass #dashv .dv-head .dv-seg>button.on :is(em,small,span){color:inherit!important;opacity:.75}
+@media (max-width:640px){.dv-cols{height:190px}body.ui-glass :is(#dashv,.main-content) :is(.dv-seg,.dataset-switch,.settings-tabs,.bo-nav,.dv-utabs){flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}}
+@media (prefers-reduced-motion:reduce){.dv-col .t i{transition:none}}
 </style>
 </body></html>
