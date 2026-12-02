@@ -134,3 +134,8 @@
 - `mChanWhy(p)` (วางก่อนบล็อก "Channel ที่เว็บสร้างแต่ยังไม่ได้โพสต์ข้อความเปิดงาน") คืน `{k:"wait"|"err"|"nobody"|"old"|"gone", t, me, apv}` สำหรับงานที่ `listApproval==="approved"` และยังไม่มี `channelId`
 - `dvChanWhyFill(root)` เติมข้อความลงใน `[data-nochan]` (แถวงานผ่าน dvStatusWire, แผงผ่าน PNL.tab==="info"); ปุ่มสร้างโชว์เฉพาะเมื่อ `mIsMe(ผู้อนุมัติ)` — ห้ามเปิดให้คนอื่นสร้างแทน
 
+### v16.82 — หน้าภาพรวม Bento (BD / dvBento)
+- โมดูลอยู่ก่อน `async function dvRender(){` · `BD={view,wk,day,nt,ev,nts}` · `bdData(st,keys,staff)` คำนวณทุกตัวเลขจาก st.projects (ขอบเขตเดียวกับ dvTodayData: Engineer เห็นทั้งหมด, เซลส์เห็นของตัวเอง)
+- `dvBento(st,keys,rl,staff,head)` ยืม `.dv-ctrl` และฟอร์มเลือกช่วงจาก head เดิม (ตัดปุ่ม dv-new ออก) · ปฏิทิน/แท็บแจ้งเตือนวาดซ้ำเฉพาะส่วน (`bdWk`, `bdDay`, `bdNt`) ไม่เรียก dvRender
+- CSS `<style id="v1682">` ใช้ได้เฉพาะ `#dashv.bd-on` (คลาสถูกสลับต้น dvRender เฉพาะหน้า home)
+

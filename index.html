@@ -1854,7 +1854,102 @@ function dvWire(host,pts){host.querySelectorAll('.dv-x').forEach(b=>{b.onclick=(
 /* ---- วาดหน้า ---- */
 /* v16.36 สลับหน้าได้ทันที ผลโหลดหน้าเก่าจะไม่เขียนทับหน้าที่ผู้ใช้เลือกแล้ว */
 function dvRenderCurrent(id,page){return id===undefined||(id===DV.renderId&&DV.page===page)}
-async function dvRender(){let host=document.getElementById("dashv");if(!host)return;if(DV.page==="status")DV.page="projects";let page=DV.page;
+/* ===== v16.82 หน้าภาพรวมแบบ Bento (อ้างอิงวิดีโอ Dashboard V22) — การ์ดกระจกบนพื้นไล่สีมิ้นต์/พีช · Hero เขียวเข้ม · ปฏิทินสัปดาห์ · งานล่าสุด · การแจ้งเตือน =====
+   ใช้ข้อมูลจริงชุดเดียวกับหน้าภาพรวมเดิม · สลับกลับมุมมองเดิมได้ (localStorage 9d-home) */
+var BD={view:"bento",wk:0,day:"",nt:"all",ev:{},nts:[]};
+try{BD.view=(typeof localStorage!=="undefined"&&localStorage.getItem("9d-home"))||"bento"}catch{}
+window.bdView=v=>{BD.view=v==="classic"?"classic":"bento";try{localStorage.setItem("9d-home",BD.view)}catch{}dvRender()};
+var BD_AVC=["#0F4C3A","#2E8A6C","#B8693F","#4B4FC2","#9C3A68","#2F7FB8"];
+function bdAv(name,cls){let n=String(name||"?").trim(),ini=(n.replace(/^(คุณ|นาย|นางสาว|นาง)\s*/,"")||"?").slice(0,1).toUpperCase(),h=0;for(let c of n)h=(h*31+c.charCodeAt(0))>>>0;return`<span class="bd-av ${cls||""}" style="--c:${BD_AVC[h%BD_AVC.length]}" aria-hidden="true">${mEsc(ini)}</span>`}
+var BD_IC={plus:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
+ arr:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+ l:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>',
+ r:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
+ bolt:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+ bell:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg>',
+ done:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="12" height="12" rx="2"/><rect x="8" y="3" width="12" height="12" rx="2"/></svg>',
+ prog:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="14" r="6"/><circle cx="15" cy="9" r="6" fill="#CFEDE2"/></svg>',
+ ok:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>'};
+var BD_DOW=["อา.","จ.","อ.","พ.","พฤ.","ศ.","ส."],BD_MON=["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
+function bdData(st,keys,staff){let me=String(M.profile?.email||"").toLowerCase(),eng=mIsEng(),acc=Object.fromEntries((st.accounts||[]).map(a=>[a.id,a])),day=iso=>iso?dvDay(Date.parse(iso)):"",inK=new Set(keys);
+ let P=(st.projects||[]).filter(p=>String(p.id).startsWith("sp-")),mine=p=>String(p.accountId||"").toLowerCase()==="acc-"+me,S=eng?P:P.filter(mine);
+ let rows=S.filter(p=>p.listApproval==="approved").map(p=>{let s=mPStat(p);return{p,s,b:s==="active"?mSubOf(p):null}});
+ let act=rows.filter(r=>r.s==="active"&&r.b&&r.b.sub!=="sent"),sent=rows.filter(r=>r.s==="active"&&r.b?.sub==="sent"),closed=rows.filter(r=>["won","lost","cancelled"].includes(r.s));
+ let now=Date.now(),age=r=>Math.max(0,(now-Date.parse(mApprovedAt(r.p)||r.p.createdAt||now))/864e5),ages=act.map(age),avg=ages.length?ages.reduce((s,x)=>s+x,0)/ages.length:0;
+ let bk=[ages.filter(a=>a<7).length,ages.filter(a=>a>=7&&a<30).length,ages.filter(a=>a>=30).length];
+ let cntIn=f=>S.filter(p=>{let d=f(p);return d&&inK.has(d)}).length;
+ let nNew=cntIn(p=>day(p.createdAt)),nSent=cntIn(p=>p.sub?.sub==="sent"?day(p.sub.at):p.pstat?.s==="delivered"?day(p.pstat.at):""),nWon=cntIn(p=>p.pstat?.s==="won"?day(p.pstat.at):"");
+ let apIn=rows.filter(r=>inK.has(day(mApprovedAt(r.p)))),apDone=apIn.filter(r=>r.s!=="active"||r.b?.sub==="sent");
+ let byEng=Hd.map(n=>({n,c:0}));for(let r of act){let i=dvCityEng(r.p);if(i>=0)byEng[i].c++}
+ let pend=S.filter(p=>p.listApproval==="pending").sort((a,b)=>(a.createdAt||"").localeCompare(b.createdAt||""));
+ let td=dvTodayData(st,M.profile?.email,eng),over=act.filter(r=>r.b.over).length,zE=act.filter(r=>!r.b.over&&(SUBST[r.b.sub]?.z||"E")==="E").length;
+ /* เหตุการณ์รายวัน (ปฏิทิน + การแจ้งเตือน) */
+ let ev={},nts=[],push=(iso,k,p,t)=>{if(!iso)return;let d=day(iso);(ev[d]=ev[d]||[]).push({k,p,t,at:iso});nts.push({k,p,t,at:iso})};
+ for(let p of S){let sales=acc[p.accountId]?.name||p.createdBy||"เซลส์";push(p.createdAt,"new",p,sales+" ส่งคำขอใหม่");
+  if(p.listApproval==="approved")push(mApprovedAt(p)!==p.createdAt?mApprovedAt(p):"","ok",p,"อนุมัติแล้ว");
+  if(p.sub?.sub==="sent")push(p.sub.at,"sent",p,"ส่งงานแล้ว · ทีมขายรับต่อ");
+  if(["won","lost","cancelled"].includes(p.pstat?.s))push(p.pstat.at,p.pstat.s,p,p.pstat.s==="won"?"ปิดงาน WIN":p.pstat.s==="lost"?"ปิดงาน LOSS":"ยกเลิกงาน")}
+ let ments=staff&&typeof mentList==="function"?mentList().slice(0,20).map(m=>({k:"ment",m,at:m.at,t:(m.by||"มีคน")+" แท็กคุณใน "+(m.name||"Teams")})):[];
+ nts=[...nts.filter(x=>Date.parse(x.at)<=now+6e4),...ments].sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,40);
+ let latest=S.slice().sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||"")).slice(0,8);
+ return{eng,acc,S,act,sent,closed,avg,bk,nNew,nSent,nWon,apIn,apDone,byEng,pend,td,over,zE,ev,nts,latest,ments}}
+function bdHero(D,ctrl,staff){let first=String(M.profile?.name||"").split(/\s+/)[0]||"",sales=new Set(D.S.map(p=>p.accountId)).size;
+ return`<section class="bd-card bd-hero" style="--i:0" aria-labelledby="bd-h1"><div class="bd-hero-l"><p class="bd-eye">INTEGRATED OPERATIONS · ${mEsc(dvTH2(dvToday()))}</p>
+  <h1 id="bd-h1">งานเดินไว เมื่อทำ <em>ด้วยกัน</em></h1>
+  <p class="bd-hsub">${first?"สวัสดีคุณ "+mEsc(first)+" · ":""}${D.eng?`วันนี้มีงานรอทีม Engineer <b>${dvNum(D.td.wait.length)}</b> งาน · ค้างเกินกำหนด <b>${dvNum(D.td.over.length)}</b> งาน`:`งานของคุณรอเซลส์ <b>${dvNum(D.td.wait.length)}</b> งาน · ค้างเกินกำหนด <b>${dvNum(D.td.over.length)}</b> งาน`}</p>
+  <div class="bd-hact"><button type="button" class="bd-peach" onclick="dvNew()">${BD_IC.plus} ส่ง Service Request</button><button type="button" class="bd-ghost" onclick="bdView('classic')">มุมมองเดิม</button></div></div>
+ <div class="bd-hero-r"><div class="bd-stack" aria-label="ทีม Engineer ${Hd.length} คน">${staff&&sales?`<span class="bd-more">+${sales}</span>`:""}${Hd.map(n=>bdAv(dvTitle(n),"ring")).join("")}</div>
+  <p class="bd-online"><i></i>${Hd.length} Engineer${staff?" · "+dvNum(sales)+" เซลส์":""}</p>${ctrl}</div></section>`}
+function bdMembers(D){let mx=Math.max(1,...D.byEng.map(x=>x.c));
+ return`<section class="bd-card bd-mem" style="--i:1" aria-labelledby="bd-mem-h"><div class="bd-ch"><h2 id="bd-mem-h">ทีม Engineer <span class="bd-pill-s"><i></i>${Hd.length}</span></h2><button type="button" class="bd-ic" onclick="dvGo('projects')" aria-label="ดูงานทั้งหมด">${BD_IC.arr}</button></div>
+ <ul class="bd-people">${D.byEng.map(x=>`<li><button type="button" onclick="dvGo('projects')" title="${mEsc(dvTitle(x.n))}: กำลังทำ ${x.c} งาน">${bdAv(dvTitle(x.n),"lg")}<b>${mEsc(dvTitle(x.n))}</b><small>${dvNum(x.c)} งาน</small><span class="bd-load"><i style="width:${x.c?Math.max(6,x.c/mx*100):0}%"></i></span></button></li>`).join("")}</ul></section>`}
+function bdAge(D){let n=D.act.length||1,pc=v=>Math.round(v/n*100),seg=[["bd-s1","ไม่ถึง 7 วัน",D.bk[0]],["bd-s2","7–30 วัน",D.bk[1]],["bd-s3","เกิน 30 วัน",D.bk[2]]];
+ let a=D.avg.toLocaleString("th-TH",{maximumFractionDigits:1,minimumFractionDigits:1});
+ return`<section class="bd-card bd-data" style="--i:2" aria-labelledby="bd-age-h"><div class="bd-ch"><h2 id="bd-age-h" class="bd-sm">อายุงานเฉลี่ย</h2><button type="button" class="bd-ic" onclick="dvGo('projects')" aria-label="ไปหน้าโครงการ">${BD_IC.arr}</button></div>
+ <p class="bd-big">${a}<small>วัน</small></p><p class="bd-cap">นับจากวันอนุมัติ · งานที่กำลังทำ ${dvNum(D.act.length)} งาน</p>
+ <div class="bd-segs" role="img" aria-label="${seg.map(s=>s[1]+" "+s[2]+" งาน").join(", ")}">${seg.map(s=>`<span class="${s[0]}" style="flex:${Math.max(s[2],D.act.length?0:1)} 1 0"><i></i><em>${mEsc(s[1])}</em></span>`).join("")}</div>
+ <div class="bd-segl">${seg.map(s=>`<span class="${s[0]}"><i></i><b>${pc(s[2])}%</b> ${mEsc(s[1])}</span>`).join("")}</div></section>`}
+function bdImpact(D,rl){let v=[["คำขอ",D.nNew,"bd-v1"],["ส่งงาน",D.nSent,"bd-v2"],["WIN",D.nWon,"bd-v3"]],mx=Math.max(1,...v.map(x=>x[1]));
+ return`<section class="bd-card bd-imp" style="--i:3" aria-labelledby="bd-imp-h"><div class="bd-ch bd-ch2"><h2 id="bd-imp-h" class="bd-sm">ผลงานช่วงนี้</h2><span class="bd-cap">${mEsc(rl)}</span></div>
+ <div class="bd-vbars">${v.map(([l,n,c])=>`<div class="bd-vb ${c}" title="${l}: ${n} งาน · ${mEsc(rl)}"><span class="bd-vt"><i style="height:${Math.max(14,n/mx*100)}%"><b>${dvNum(n)}</b></i></span><small>${l}</small></div>`).join("")}</div></section>`}
+function bdStats(D){let n=D.apIn.length,k=D.apDone.length,ticks=40,on=n?Math.round(k/n*ticks):0,wk=!DV.custom&&DV.days<=7;
+ return`<section class="bd-card bd-stat" style="--i:4" aria-labelledby="bd-st-h"><div class="bd-ch"><h2 id="bd-st-h">สถิติ</h2><div class="bd-tog" role="group" aria-label="ช่วงเวลา"><button type="button" class="${wk?"on":""}" aria-pressed="${wk}" onclick="dvSetDays(7)">สัปดาห์</button><button type="button" class="${!wk&&!DV.custom&&DV.days===30?"on":""}" aria-pressed="${!wk&&DV.days===30}" onclick="dvSetDays(30)">เดือน</button></div></div>
+ <p class="bd-frac"><b>${dvNum(k)}</b><span>/</span><b class="dim">${dvNum(n)}</b><small>งานที่อนุมัติในช่วงนี้<br>ส่งงาน / ปิดแล้ว</small></p>
+ <div class="bd-ticks" role="img" aria-label="ส่งงานแล้ว ${k} จาก ${n} งาน">${Array.from({length:ticks},(_,i)=>`<i class="${i<on?"on":""}"></i>`).join("")}</div>
+ <div class="bd-tiles"><button type="button" onclick="dvGo('projects')"><span class="bd-ti">${BD_IC.done}</span><b>${dvNum(D.closed.length+D.sent.length)}</b><small>ส่งงาน / ปิดงานแล้ว</small></button><button type="button" onclick="dvGo('projects')"><span class="bd-ti">${BD_IC.prog}</span><b>${dvNum(D.act.length)}</b><small>กำลังดำเนินการ</small></button></div></section>`}
+function bdFocus(D){let x=D.td.top[0];
+ return`<section class="bd-card bd-dark bd-focus" style="--i:5" aria-label="งานที่ต้องตามก่อน">${x?`<button type="button" class="bd-fpill" onclick="dvPanel('${mEsc(x.p.id)}')"><span class="bd-dot"></span><span class="bd-ft"><b>${mEsc(x.p.code)} · ${mEsc(x.p.name&&x.p.name!==x.p.code?x.p.name:x.p.client||"")}</b><small>${mEsc(mCardName(x.b.sub).label)} · ${x.hd?"ถึงวันตามงาน":(x.b.days??0)+" วัน"+(x.b.over?" · เกินกำหนด":"")}</small></span><span class="bd-fgo">${BD_IC.arr}</span></button>`:`<p class="bd-fpill bd-fnone">${BD_IC.ok} ไม่มีงานค้างที่${D.eng?"ทีมเรา":"คุณ"}</p>`}
+ <p class="bd-fcap">งานที่ควรตามก่อน${D.td.top.length>1?` · และอีก ${D.td.top.length-1} งานในรายการ`:""}</p></section>`}
+function bdAppr(D){let apr=D.eng&&M.isApprover,w=p=>Math.max(0,Math.floor((Date.now()-Date.parse(p.createdAt||0))/864e5));
+ return`<section class="bd-card bd-pro" style="--i:6" aria-labelledby="bd-ap-h"><div class="bd-pro-l"><span class="bd-bolt">${BD_IC.bolt}</span><b class="bd-pro-n">${dvNum(D.pend.length)}</b><small>${D.eng?"คำขอรออนุมัติ":"คำขอของฉัน"}</small></div>
+ <div class="bd-pro-r"><h2 id="bd-ap-h">${D.eng?"คำขอใหม่<br>จากเซลส์":"รอพิจารณา<br>คำขอของคุณ"}</h2>
+ ${D.pend.length?`<ul>${D.pend.slice(0,3).map(p=>`<li>${BD_IC.ok}<span title="${mEsc(p.code+" · "+(D.acc[p.accountId]?.name||p.client||""))}">${mEsc(p.code)}</span><em>${w(p)} วัน</em></li>`).join("")}</ul>`:`<p class="bd-cap">ไม่มีคำขอค้างพิจารณา</p>`}
+ <button type="button" class="bd-mint" onclick="${D.eng?"dvNavReact('รออนุมัติ')":"dvGo('projects')"}">${BD_IC.arr} ${apr?"ไปอนุมัติ":"ดูคำขอ"}</button></div></section>`}
+function bdCalHtml(){let t=dvToday(),base=new Date(t+"T00:00:00Z"),dow=(base.getUTCDay()+6)%7,mon=new Date(base.getTime()-(dow-BD.wk*7)*864e5),days=Array.from({length:7},(_,i)=>new Date(mon.getTime()+i*864e5).toISOString().slice(0,10));
+ let sel=BD.day&&days.includes(BD.day)?BD.day:days.includes(t)?t:days[0],m=new Date(sel+"T00:00:00Z"),E=BD.ev[sel]||[],lab={new:"คำขอใหม่",ok:"อนุมัติ",sent:"ส่งงาน",won:"WIN",lost:"LOSS",cancelled:"ยกเลิก"};
+ let sum={};for(let e of E)sum[e.k]=(sum[e.k]||0)+1;
+ return`<div class="bd-calh"><h2>${BD_MON[m.getUTCMonth()]}, ${m.getUTCFullYear()+543}</h2><div><button type="button" class="bd-ic" onclick="bdWk(-1)" aria-label="สัปดาห์ก่อน">${BD_IC.l}</button><button type="button" class="bd-ic" onclick="bdWk(1)" aria-label="สัปดาห์ถัดไป"${BD.wk>=0?" disabled":""}>${BD_IC.r}</button></div></div>
+ <div class="bd-week" role="group" aria-label="เลือกวัน">${days.map(d=>{let n=(BD.ev[d]||[]).length,dt=new Date(d+"T00:00:00Z");return`<button type="button" class="${d===sel?"on":""}${d===t?" today":""}" aria-pressed="${d===sel}" onclick="bdDay('${d}')"${d>t?" disabled":""}><small>${BD_DOW[dt.getUTCDay()]}</small><b>${dt.getUTCDate()}</b><span class="bd-dots">${"<i></i>".repeat(Math.min(3,n))}</span></button>`}).join("")}</div>
+ <p class="bd-calsum">${E.length?Object.entries(sum).map(([k,v])=>`<span class="k-${k}">${lab[k]||k} <b>${v}</b></span>`).join(""):`<span class="none">${mEsc(dvTH2(sel))} · ไม่มีความเคลื่อนไหว</span>`}</p>`}
+window.bdWk=d=>{BD.wk=Math.min(0,BD.wk+d);BD.day="";let el=document.getElementById("bd-cal");if(el)el.innerHTML=bdCalHtml()};
+window.bdDay=d=>{BD.day=d;let el=document.getElementById("bd-cal");if(el)el.innerHTML=bdCalHtml()};
+function bdLatest(D){let col=p=>{if(p.listApproval==="pending")return"#C9A227";if(p.listApproval==="rejected")return"#8A93A3";let s=mPStat(p);if(s==="won")return"#3E9B5A";if(s==="lost"||s==="cancelled")return"#8A93A3";let b=s==="active"?mSubOf(p):null;return STEPCOL[b?.sub]||"#2E8A6C"},
+  lab=p=>p.listApproval==="pending"?"รออนุมัติ":p.listApproval==="rejected"?"ไม่อนุมัติ":({won:"WIN",lost:"LOSS",cancelled:"ยกเลิก"})[mPStat(p)]||mCardName(mSubOf(p)?.sub||"recv").label;
+ return`<section class="bd-card bd-last" style="--i:8" aria-labelledby="bd-ls-h"><div class="bd-ch"><h2 id="bd-ls-h">งานล่าสุด</h2><button type="button" class="bd-ic" onclick="dvGo('projects')" aria-label="ดูโครงการทั้งหมด">${BD_IC.arr}</button></div>
+ ${D.latest.length?`<div class="bd-hs">${D.latest.map(p=>{let sr=p.serviceRequest||{},br=(sr.brands||[])[0]||(sr.workTypes||[])[0]||p.client||"";return`<button type="button" class="bd-lc" onclick="dvPanel('${mEsc(p.id)}')"><span class="bd-th" style="--c:${col(p)}"><span class="bd-blob"></span><b>${mEsc(String(br).slice(0,14))}</b><em>${mEsc(lab(p))}</em></span><span class="bd-lt">${mEsc(p.code)} · ${mEsc(p.name&&p.name!==p.code?p.name:p.client||"")}</span><small>${mEsc(D.acc[p.accountId]?.name||"")}</small><small class="bd-lm">${p.createdAt?mEsc(dvTH(dvDay(Date.parse(p.createdAt)))):""} · ${dvAgo(p.createdAt)}ที่แล้ว</small></button>`}).join("")}</div>`:`<p class="bd-cap">ยังไม่มีงาน</p>`}</section>`}
+function bdNtHtml(){let L=BD.nts.filter(x=>BD.nt==="all"||(BD.nt==="ment"?x.k==="ment":x.k!=="ment")).slice(0,6);
+ return L.length?`<ul class="bd-nl">${L.map(x=>{let who=x.k==="ment"?x.m.by:x.t.split(" ส่งคำขอใหม่")[0];return`<li>${bdAv(x.k==="ment"||x.k==="new"?who:x.p?.code||"9D")}<span class="bd-nt"><b>${mEsc(x.t)}${x.k==="ment"?"":": "+mEsc(x.p.code+(x.p.name&&x.p.name!==x.p.code?" "+x.p.name:""))}</b>${x.k==="ment"&&x.m.text?`<small>“${mEsc(String(x.m.text).slice(0,90))}”</small>`:""}<small class="bd-tag">${({ment:"แท็ก",new:"คำขอ",ok:"อนุมัติ",sent:"ส่งงาน",won:"WIN",lost:"LOSS",cancelled:"ยกเลิก"})[x.k]}</small></span>
+  <span class="bd-nr">${x.k==="ment"?`<a class="bd-chip" href="${mEsc(mentLink(x.m))}" target="_blank" rel="noreferrer">เปิด</a>`:`<button type="button" class="bd-chip" onclick="dvPanel('${mEsc(x.p.id)}')">ดู</button>`}<small>${dvAgo(x.at)}ที่แล้ว</small></span></li>`}).join("")}</ul>`:`<p class="bd-cap bd-nnone">ไม่มีการแจ้งเตือนในหมวดนี้</p>`}
+window.bdNt=k=>{BD.nt=k;let h=document.getElementById("bd-nt");if(h)h.innerHTML=bdNtHtml();document.querySelectorAll(".bd-ntab button").forEach(b=>{let on=b.dataset.k===k;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)})};
+function bdNotes(D,staff){let tabs=[["all","ภาพรวม"],...(staff?[["ment","@ถึงคุณ"+(D.ments.length?" "+D.ments.length:"")]]:[]),["work","งานเข้า"]];
+ return`<section class="bd-card bd-notes" style="--i:9" aria-labelledby="bd-nt-h"><div class="bd-ch"><h2 id="bd-nt-h">การแจ้งเตือน</h2>${staff?`<button type="button" class="bd-ic dark" onclick="mentPop()" aria-label="เปิดรายการแท็กใน Teams">${BD_IC.bell}</button>`:""}</div>
+ <div class="bd-ntab" role="tablist">${tabs.map(([k,l])=>`<button type="button" role="tab" data-k="${k}" class="${BD.nt===k?"on":""}" aria-selected="${BD.nt===k}" onclick="bdNt('${k}')">${l}</button>`).join("")}</div><div id="bd-nt">${bdNtHtml()}</div></section>`}
+function dvBento(st,keys,rl,staff,head){let D=bdData(st,keys,staff);BD.ev=D.ev;BD.nts=D.nts;if(!staff&&BD.nt==="ment")BD.nt="all";
+ let i=head.indexOf('<div class="dv-ctrl">'),j=head.indexOf("</header>"),ctrl=(i>=0&&j>i?head.slice(i,j):"").replace(/<button type="button" class="dv-new"[\s\S]*?<\/button>/,""),form=j>=0?head.slice(j+9):"";
+ return`<div class="bd"><div class="bd-bar"><p>ภาพรวม · <b>${mEsc(rl)}</b></p>${ctrl}</div>${form?`<div class="bd-form">${form}</div>`:""}<div class="bd-main${D.eng?"":" noeng"}">${bdHero(D,"",staff)}${D.eng?bdMembers(D):""}${bdAge(D)}${bdImpact(D,rl)}${bdStats(D)}<div class="bd-col">${bdFocus(D)}${bdAppr(D)}</div></div>
+ <aside class="bd-right" aria-label="ปฏิทินและการแจ้งเตือน"><section class="bd-card bd-cal" style="--i:7" id="bd-cal" aria-label="ปฏิทินความเคลื่อนไหว">${bdCalHtml()}</section>${bdLatest(D)}${bdNotes(D,staff)}</aside></div>
+ <h2 class="bd-more-h">รายละเอียดเพิ่มเติม</h2>`}
+async function dvRender(){let host=document.getElementById("dashv");if(!host)return;if(DV.page==="status")DV.page="projects";let page=DV.page;host.classList?.toggle("bd-on",!page&&BD.view==="bento");
  if(page!=="city")dvCityStop();if(DV.busy&&DV.renderPage===page){DV.again=!0;return}
  let id=DV.renderId=(DV.renderId||0)+1;DV.renderPage=page;DV.busy=!0;DV.again=!1;
  if(host.dataset.page!==String(page)){host.dataset.page=String(page);host.innerHTML=`<p class="dv-empty dv-loading" role="status">กำลังโหลดข้อมูล…</p>`}
@@ -1862,7 +1957,7 @@ async function dvRender(){let host=document.getElementById("dashv");if(!host)ret
   if(!dvRenderCurrent(id,page))return;DV.sig=dvSig();
   let w=Math.max(280,(host.clientWidth||900)),half=w>=900;
   let head=`<header class="dv-head"><div><p class="dv-eyebrow">INTEGRATED OPERATIONS</p><h1>${dvLbl("home")}</h1><p class="dv-sub">${staff?"ความเคลื่อนไหวใน Teams Channel และคำขอจากเซลส์ที่รอพิจารณา":"คำขอ Service Request ของคุณและสถานะการพิจารณา"}</p></div>
-   <div class="dv-ctrl"><button type="button" class="dv-new" onclick="dvNew()"><span aria-hidden="true">+</span> ส่ง Service Request</button><div class="dv-seg" role="group" aria-label="ช่วงเวลา">${[7,30,90].map(d=>`<button type="button" class="${!DV.custom&&d===DV.days?"on":""}" aria-pressed="${!DV.custom&&d===DV.days}" onclick="dvSetDays(${d})">${d} วัน</button>`).join("")}<button type="button" class="${DV.custom?"on":""}" aria-pressed="${!!DV.custom}" aria-expanded="${DV.showCustom}" onclick="dvToggleCustom()">${dvIcon.cal} เลือกช่วง</button></div>
+   <div class="dv-ctrl">${BD.view==="classic"?`<button type="button" class="dv-btn bd-try" onclick="bdView('bento')">มุมมองใหม่</button>`:""}<button type="button" class="dv-new" onclick="dvNew()"><span aria-hidden="true">+</span> ส่ง Service Request</button><div class="dv-seg" role="group" aria-label="ช่วงเวลา">${[7,30,90].map(d=>`<button type="button" class="${!DV.custom&&d===DV.days?"on":""}" aria-pressed="${!DV.custom&&d===DV.days}" onclick="dvSetDays(${d})">${d} วัน</button>`).join("")}<button type="button" class="${DV.custom?"on":""}" aria-pressed="${!!DV.custom}" aria-expanded="${DV.showCustom}" onclick="dvToggleCustom()">${dvIcon.cal} เลือกช่วง</button></div>
    ${staff?`<span class="dv-sync">${TS.progress?`<i class="dv-spin"></i>${TS.at&&TS.all?.length?`อัปเดต Teams ${TS.progress.done}/${TS.progress.total} · แสดงข้อมูลเมื่อ ${tsWhen(TS.at)}`:`กำลังซิงค์ Teams ${TS.progress.done}/${TS.progress.total}`}`:TS.at?"ซิงค์ Teams "+tsWhen(TS.at):"ยังไม่ได้ซิงค์ Teams"}</span><button type="button" class="dv-btn" onclick="dvRefresh()">${uiA("refresh")}</button>`:""}</div></header>
    ${DV.showCustom?`<form class="dv-range" onsubmit="dvApplyRange(event)"><label>ตั้งแต่ <input type="date" name="from" value="${R.from}" max="${dvDay(Date.now())}" required></label><label>ถึง <input type="date" name="to" value="${R.to}" max="${dvDay(Date.now())}" required></label><button type="submit" class="dv-btn">ใช้ช่วงนี้</button><span class="dv-rl">${DV.custom?"แสดงข้อมูล "+mEsc(rl):"เลือกวันแล้วกด ใช้ช่วงนี้"}</span></form>`:""}`;
   let teams="",tplot="";
@@ -1914,7 +2009,7 @@ async function dvRender(){let host=document.getElementById("dashv");if(!host)ret
    certSec=`<section class="dv-sec" aria-labelledby="dv-t6"><div class="dv-sec-h"><h2 id="dv-t6">Cert CommScope</h2><button type="button" class="dv-link" onclick="dvGoCert()">ไปหน้า Certification →</button></div>
    <div class="dv-grid ${half?"two-even":""}"><div class="dv-kpis two">${dvKpi(dvIcon.warn+" ควรชวนสอบใหม่",dvNum(risk.length),"บริษัทที่ไม่ครบเงื่อนไขแล้ว",risk.length?"warn":"")}${dvKpi(dvIcon.ok+" ยังครบเงื่อนไข",dvNum(info.length),"มีใบใกล้หมดอายุ แต่ยังพอ")}</div>
    <div class="dv-card"><h3>บริษัทที่ควรชวนอบรม/สอบใหม่</h3>${risk.length?`<ol class="dv-list">${risk.slice(0,5).map(([c,a])=>`<li><span class="dv-li-l"><b>${mEsc(c)}</b><span>${a.length} ใบใกล้หมดอายุ · ${mEsc([...new Set(a.map(r=>r.code))].join(", "))}</span></span><em>${dvTH2(a[0].expiry)}</em></li>`).join("")}</ol>`:`<p class="dv-empty ok">${dvIcon.ok} ทุกบริษัทยังครบเงื่อนไข System Warranty</p>`}${info.length?`<p class="dv-cap dv-cert-note">${dvIcon.ok} อีก ${info.length} บริษัทมีใบใกล้หมดอายุแต่ยังครบเงื่อนไข — แจ้งเป็นข้อมูลได้ ไม่เร่งด่วน</p>`:""}</div></div></section>`}}catch(e){console.warn("[9D] cert",e)}}
-  if(!dvRenderCurrent(id,page))return;host.innerHTML=head+(()=>{try{return dvTodayBox(st)}catch(e){console.warn("[9D] today",e);return""}})()+dvOvTop(st,keys,rl,staff,half,tplot)+teams+(loanSec&&svcSec?`<div class="dv-pair">${loanSec}${svcSec}</div>`:loanSec+svcSec)+certSec+reqs+(M.role==="admin"?dvPrefixCard(st):"");
+  if(!dvRenderCurrent(id,page))return;host.innerHTML=(BD.view==="bento"?(()=>{try{return dvBento(st,keys,rl,staff,head)}catch(e){console.warn("[9D] bento",e);return head+dvTodayBox(st)}})():head+(()=>{try{return dvTodayBox(st)}catch(e){console.warn("[9D] today",e);return""}})())+dvOvTop(st,keys,rl,staff,half,tplot)+teams+(loanSec&&svcSec?`<div class="dv-pair">${loanSec}${svcSec}</div>`:loanSec+svcSec)+certSec+reqs+(M.role==="admin"?dvPrefixCard(st):"");
   let pts=null;if(staff&&TS.at){let chans=(TS.all||[]).filter(r=>!r.ignored);pts=keys.map(d=>({d,v:chans.reduce((s,r)=>s+((r.days||{})[d]||0),0)}));if(pts.length>120){let w=[];for(let i=0;i<pts.length;i+=7){let c=pts.slice(i,i+7);w.push({d:c[0].d,e:c[c.length-1].d,v:c.reduce((s,p)=>s+p.v,0),wk:!0})}pts=w}}
   let plot=host.querySelector(".dv-plot");if(plot&&pts)plot.innerHTML=dvLine(pts,Math.max(240,plot.clientWidth));
   dvWire(host,pts)}
@@ -4207,7 +4302,7 @@ function mDashRender(){let importable=new Set(mImportCandidates().map(mImportKey
 function mNavInject(){return;/* v15: Teams Monitor รวมอยู่ในแดชบอร์ดแล้ว */if(M.role==="sales"||M.role==="viewer"||document.getElementById("nav-teams"))return;let items=[...document.querySelectorAll(".sidebar .nav-item")],ref=items.find(x=>x.textContent.includes("ติดตาม Sales"))||items.pop();if(!ref)return;
  let n=document.createElement("button");n.id="nav-teams";n.type="button";n.className="nav-item";n.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg><span>Teams Monitor</span>';n.onclick=()=>mDash();ref.after(n)}
 /* แจ้งเตือนมุมขวาล่าง (ใช้กับงานอัตโนมัติ) */
-var M_VER="v16.81";
+var M_VER="v16.82";
 /* เติม Project Code อัตโนมัติเมื่อเปิดหน้าต่าง Service Request (ช่องว่างเท่านั้น, แก้ได้) */
 function mCodeAuto(){let el=[...document.querySelectorAll("input[name=code]")].find(x=>!x.closest("#dashv"));if(!el||el.dataset.auto)return;el.dataset.auto="1";mCodeDupWatch(el);mOnBehalfUI(el);if(el.value||!M.profile)return;
  let r;try{r=mNextCode(M.profile.email,M.profile.name)}catch(e){console.warn("[9D] code",e);return}
@@ -6318,5 +6413,193 @@ button.flw-box:focus-visible{outline:2px solid #8EA8FF;outline-offset:3px}
 .pnl-nochan{display:flex;font-size:13.5px;line-height:1.5}
 .pnl-nochan .nc-t{flex:1 1 220px}
 #dashv small.dv-nochan{max-width:520px;font-size:12.5px;line-height:1.45}
+</style>
+<style id="v1682">
+/* ===== v16.82 หน้าภาพรวมแบบ Bento ===== */
+#dashv.bd-on{--bd-ink:#10211C;--bd-ink2:#4B5D57;--bd-mute:#82918C;--bd-deep:#0E2B24;--bd-deep2:#16443A;--bd-mint:#2E8A6C;--bd-mint2:#CFEDE2;--bd-peach:#F2A27A;--bd-peach2:#FBDCCB;--bd-card:rgba(255,255,255,.74);--bd-line:rgba(255,255,255,.9);
+ max-width:none;padding:22px 26px 48px;color:var(--bd-ink);
+ background:radial-gradient(1100px 620px at 0% 0%,#D6EFE6 0%,rgba(214,239,230,0) 60%),radial-gradient(900px 600px at 100% 30%,#FBE6D8 0%,rgba(251,230,216,0) 60%),radial-gradient(800px 500px at 40% 100%,#E3F1EC 0%,rgba(227,241,236,0) 70%),#EEF3F1;min-height:100vh}
+.bd{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:18px;align-items:start;max-width:1480px;margin:0 auto}
+.bd-form{grid-column:1/-1}
+.bd-main{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;align-content:start}
+.bd-main.noeng .bd-data{grid-column:span 8}.bd-main.noeng .bd-imp{grid-column:span 4}
+.bd-right{display:grid;gap:16px;align-content:start;min-width:0}
+.bd-card{position:relative;background:var(--bd-card);border:1px solid var(--bd-line);border-radius:24px;padding:18px 20px;box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 12px 32px -14px rgba(14,43,36,.18);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);min-width:0;
+ animation:bdIn .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*60ms);transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
+.bd-card:hover{transform:translateY(-3px);box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 20px 40px -16px rgba(14,43,36,.26)}
+@keyframes bdIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.bd-card{animation:none;transition:none}.bd-card:hover{transform:none}}
+.bd-card h2{margin:0;font-size:19px;font-weight:600;letter-spacing:-.01em;color:var(--bd-ink)}
+.bd-card h2.bd-sm{font-size:14px;font-weight:500;color:var(--bd-ink2)}
+.bd-ch{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.bd-cap{margin:0;font-size:12.5px;color:var(--bd-mute)}
+.bd-ic{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid rgba(14,43,36,.12);background:rgba(255,255,255,.7);color:var(--bd-ink);cursor:pointer;flex:none}
+.bd-ic:hover{background:#fff}.bd-ic:disabled{opacity:.35;cursor:default}
+.bd-ic.dark{background:var(--bd-deep);color:#fff;border-color:var(--bd-deep)}
+.bd-pill-s{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:2px 9px;border-radius:99px;background:var(--bd-mint2);color:var(--bd-mint);font-size:12px;font-weight:600;vertical-align:middle}
+.bd-pill-s i{width:6px;height:6px;border-radius:50%;background:var(--bd-mint)}
+.bd-av{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--c);color:#fff;font-size:13px;font-weight:600;flex:none}
+.bd-av.lg{width:58px;height:58px;font-size:20px;box-shadow:0 0 0 3px #fff,0 6px 14px -6px rgba(0,0,0,.3)}
+.bd-av.ring{width:38px;height:38px;margin-left:-10px;box-shadow:0 0 0 2.5px var(--bd-deep)}
+/* hero */
+.bd-hero{grid-column:1/-1;display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:24px 26px;color:#E8F2EE;border:0;
+ background:radial-gradient(600px 220px at 85% 0%,rgba(46,138,108,.35),transparent 70%),linear-gradient(135deg,var(--bd-deep) 0%,#0B231D 55%,var(--bd-deep2) 100%)}
+.bd-hero-l{min-width:0;flex:1 1 360px}
+.bd-eye{margin:0 0 6px;font-size:11px;letter-spacing:.14em;color:rgba(232,242,238,.55)}
+.bd-hero h1{margin:0;font-size:30px;line-height:1.2;font-weight:600;letter-spacing:-.015em;color:#fff}
+.bd-hero h1 em{font-family:"Noto Serif Thai","Sarabun",Georgia,serif;font-style:italic;font-weight:500;color:var(--bd-peach)}
+.bd-hsub{margin:8px 0 16px;font-size:13.5px;color:rgba(232,242,238,.72);max-width:560px}
+.bd-hsub b{color:#fff;font-weight:600}
+.bd-hact{display:flex;gap:10px;flex-wrap:wrap}
+.bd-peach,.bd-mint,.bd-ghost{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 18px;border-radius:99px;border:0;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:filter .2s,transform .2s}
+.bd-peach{background:var(--bd-peach);color:#3A1A08;box-shadow:0 8px 20px -8px rgba(242,162,122,.8)}
+.bd-peach:hover,.bd-mint:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.bd-ghost{background:rgba(255,255,255,.08);color:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.18);font-weight:500}
+.bd-ghost:hover{background:rgba(255,255,255,.14)}
+.bd-mint{background:var(--bd-mint2);color:var(--bd-deep);min-height:36px;padding:0 14px;font-size:13px}
+.bd-hero-r{display:flex;flex-direction:column;align-items:flex-end;gap:10px;flex:0 1 auto}
+.bd-stack{display:flex;align-items:center;padding-left:10px}
+.bd-more{display:inline-grid;place-items:center;height:30px;min-width:30px;padding:0 8px;margin-right:6px;border-radius:99px;background:rgba(255,255,255,.12);color:#fff;font-size:12px;font-weight:600}
+.bd-online{margin:0;display:inline-flex;align-items:center;gap:7px;padding:4px 12px;border-radius:99px;background:rgba(255,255,255,.08);font-size:12px;color:rgba(255,255,255,.8)}
+.bd-online i{width:7px;height:7px;border-radius:50%;background:#7FD8B4;box-shadow:0 0 0 3px rgba(127,216,180,.2)}
+.bd-hero .dv-ctrl{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;margin:0}
+.bd-hero .dv-ctrl .dv-new{display:none}
+.bd-hero .dv-seg{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:99px;padding:3px}
+.bd-hero .dv-seg button{color:rgba(255,255,255,.78);background:transparent;border-radius:99px;min-height:30px;font-size:12.5px}
+.bd-hero .dv-seg button.on{background:#fff;color:var(--bd-deep)}
+.bd-hero .dv-sync{color:rgba(255,255,255,.55);font-size:11.5px}
+.bd-hero .dv-ctrl .dv-btn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#fff;border-radius:99px}
+/* members */
+.bd-mem{grid-column:span 5}
+.bd-people{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
+.bd-people button{width:100%;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 4px;border:0;background:none;border-radius:16px;cursor:pointer;font:inherit;color:inherit}
+.bd-people button:hover{background:rgba(255,255,255,.7)}
+.bd-people b{font-size:13px;font-weight:600}.bd-people small{font-size:12px;color:var(--bd-mute)}
+.bd-load{width:54px;height:4px;border-radius:99px;background:rgba(14,43,36,.08);overflow:hidden}.bd-load i{display:block;height:100%;background:var(--bd-mint);border-radius:99px}
+/* age */
+.bd-data{grid-column:span 4}
+.bd-big{margin:4px 0 2px;font-size:46px;line-height:1;font-weight:500;letter-spacing:-.03em}
+.bd-big small{font-size:16px;margin-left:6px;color:var(--bd-ink2);letter-spacing:0}
+.bd-segs{display:flex;gap:4px;margin:16px 0 8px;height:12px}
+.bd-segs span{border-radius:99px;min-width:6px}.bd-segs i,.bd-segs em{display:none}
+.bd-s1{background:var(--bd-deep2)}.bd-s2{background:#5FB596}.bd-s3{background:var(--bd-peach)}
+.bd-segl{display:flex;gap:12px;font-size:12px;color:var(--bd-ink2)}
+.bd-segl span{display:inline-flex;align-items:center;gap:5px;background:none}.bd-segl i{width:7px;height:7px;border-radius:50%}
+.bd-segl .bd-s1 i{background:var(--bd-deep2)}.bd-segl .bd-s2 i{background:#5FB596}.bd-segl .bd-s3 i{background:var(--bd-peach)}
+/* impact */
+.bd-imp{grid-column:span 3}
+.bd-vbars{display:flex;justify-content:space-around;align-items:flex-end;gap:8px;height:150px}
+.bd-vb{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;flex:1}
+.bd-vt{flex:1;width:34px;display:flex;align-items:flex-end;border-radius:99px;background:rgba(14,43,36,.04)}
+.bd-vt i{position:relative;display:block;width:100%;border-radius:99px;background:var(--bd-peach2);transition:height .6s cubic-bezier(.2,.8,.2,1)}
+.bd-vt b{position:absolute;top:-24px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:600;padding:1px 7px;border-radius:99px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.bd-v2 .bd-vt i{background:linear-gradient(180deg,#5FB596,var(--bd-deep2))}
+.bd-v2 .bd-vt b{background:var(--bd-deep);color:#fff}
+.bd-v3 .bd-vt i{background:#BFE3D4}
+.bd-vb small{font-size:12px;color:var(--bd-ink2)}
+/* stats */
+.bd-stat{grid-column:span 7}
+.bd-tog{display:inline-flex;padding:3px;border-radius:99px;background:rgba(14,43,36,.06)}
+.bd-tog button{border:0;background:none;font:inherit;font-size:12.5px;padding:5px 12px;border-radius:99px;color:var(--bd-ink2);cursor:pointer;min-height:30px}
+.bd-tog button.on{background:var(--bd-deep);color:#fff}
+.bd-frac{display:flex;align-items:flex-end;gap:6px;margin:4px 0 12px}
+.bd-frac b{font-size:46px;line-height:1;font-weight:500;letter-spacing:-.03em}.bd-frac b.dim{color:var(--bd-mute)}
+.bd-frac span{font-size:30px;color:var(--bd-mute);line-height:1.1}
+.bd-frac small{margin-left:8px;font-size:12px;color:var(--bd-mute);line-height:1.35}
+.bd-ticks{display:flex;gap:3px;height:16px;margin-bottom:16px}
+.bd-ticks i{flex:1;border-radius:3px;background:rgba(14,43,36,.08)}.bd-ticks i.on{background:var(--bd-mint)}
+.bd-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bd-tiles button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 10px;border:0;border-radius:18px;background:rgba(14,43,36,.05);font:inherit;color:inherit;cursor:pointer;transition:background .2s}
+.bd-tiles button:hover{background:rgba(14,43,36,.09)}
+.bd-ti{color:var(--bd-ink2)}.bd-tiles b{font-size:26px;font-weight:500}.bd-tiles small{font-size:12.5px;color:var(--bd-mute)}
+/* right col of main */
+.bd-col{grid-column:span 5;display:grid;gap:16px;align-content:start}
+.bd-dark{background:linear-gradient(135deg,var(--bd-deep),var(--bd-deep2));border:0;color:#fff}
+.bd-focus{padding:14px}
+.bd-fpill{width:100%;display:flex;align-items:center;gap:12px;margin:0;padding:10px 10px 10px 14px;border-radius:99px;border:0;background:#fff;color:var(--bd-ink);font:inherit;text-align:left;cursor:pointer;box-shadow:0 6px 16px -8px rgba(0,0,0,.4)}
+.bd-fnone{justify-content:center;color:var(--bd-mint);font-weight:600;cursor:default}
+.bd-dot{width:22px;height:22px;flex:none;border-radius:50%;background:radial-gradient(circle,#5FB596 30%,var(--bd-mint2) 32%)}
+.bd-ft{flex:1;min-width:0;display:flex;flex-direction:column}
+.bd-ft b{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bd-ft small{font-size:12px;color:var(--bd-mute)}
+.bd-fgo{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:50%;border:1.5px solid var(--bd-ink);}
+.bd-fcap{margin:10px 6px 0;font-size:12px;color:rgba(255,255,255,.6)}
+.bd-pro{display:grid;grid-template-columns:minmax(110px,.8fr) 1.4fr;gap:16px;padding:14px}
+.bd-pro-l{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;padding:14px;border-radius:18px;background:linear-gradient(160deg,var(--bd-mint2),var(--bd-peach2))}
+.bd-bolt{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--bd-deep);color:#fff;margin-bottom:auto}
+.bd-pro-n{font-size:34px;font-weight:600;line-height:1;margin-top:18px}.bd-pro-l small{font-size:12.5px;color:var(--bd-ink2)}
+.bd-pro-r{display:flex;flex-direction:column;gap:8px;min-width:0;padding:4px 4px 2px}
+.bd-pro-r h2{font-size:20px;line-height:1.25}
+.bd-pro-r ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.bd-pro-r li{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--bd-ink2);min-width:0}
+.bd-pro-r li svg{color:var(--bd-mint);flex:none}.bd-pro-r li span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bd-pro-r li em{font-style:normal;color:#9A5B00;font-weight:600;flex:none}
+.bd-pro-r .bd-mint{align-self:flex-start;margin-top:auto}
+/* calendar */
+.bd-calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.bd-calh h2{font-size:22px;font-weight:600}.bd-calh div{display:flex;gap:6px}
+.bd-week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.bd-week button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 7px;border:0;border-radius:16px;background:none;font:inherit;color:var(--bd-ink);cursor:pointer;min-height:64px}
+.bd-week button:hover:not(:disabled){background:rgba(255,255,255,.75)}
+.bd-week button:disabled{opacity:.35;cursor:default}
+.bd-week small{font-size:11.5px;color:var(--bd-mute)}.bd-week b{font-size:16px;font-weight:600}
+.bd-week button.today b{color:var(--bd-mint)}
+.bd-week button.on{background:var(--bd-deep);color:#fff;box-shadow:0 8px 18px -8px rgba(14,43,36,.6)}
+.bd-week button.on small{color:rgba(255,255,255,.6)}.bd-week button.on.today b{color:#fff}
+.bd-dots{display:flex;gap:2px;height:4px}.bd-dots i{width:4px;height:4px;border-radius:50%;background:var(--bd-mint)}
+.bd-week button.on .bd-dots i{background:#7FD8B4}
+.bd-calsum{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;font-size:12px}
+.bd-calsum span{padding:3px 10px;border-radius:99px;background:rgba(14,43,36,.06);color:var(--bd-ink2)}
+.bd-calsum b{color:var(--bd-ink)}.bd-calsum .none{background:none;padding:0;color:var(--bd-mute)}
+.bd-calsum .k-new{background:#E4EEFB}.bd-calsum .k-sent{background:var(--bd-peach2)}.bd-calsum .k-won,.bd-calsum .k-ok{background:var(--bd-mint2)}
+/* latest */
+.bd-hs{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;margin:0 -4px;scrollbar-width:thin}
+.bd-lc{flex:0 0 156px;scroll-snap-align:start;display:flex;flex-direction:column;gap:4px;padding:8px;border:1px solid rgba(255,255,255,.9);border-radius:18px;background:rgba(255,255,255,.85);font:inherit;color:inherit;text-align:left;cursor:pointer;transition:transform .2s}
+.bd-lc:hover{transform:translateY(-2px)}
+.bd-th{position:relative;display:grid;place-items:center;height:88px;border-radius:13px;overflow:hidden;background:linear-gradient(150deg,#F3F6F5,#E4ECE9);margin-bottom:4px}
+.bd-blob{position:absolute;width:62px;height:46px;border-radius:48% 52% 45% 55%/55% 45% 55% 45%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 55%,#fff),var(--c) 70%);box-shadow:0 10px 16px -8px var(--c);opacity:.92}
+.bd-th b{position:relative;margin-top:62px;font-size:11px;font-weight:600;color:var(--bd-ink2);max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bd-th em{position:absolute;right:6px;bottom:6px;font-style:normal;font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:99px;background:rgba(14,43,36,.82);color:#fff;max-width:85%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bd-th b{display:none}
+.bd-lt{font-size:12.5px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
+.bd-lc small{font-size:11.5px;color:var(--bd-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* notifications */
+.bd-ntab{display:flex;gap:16px;border-bottom:1px solid rgba(14,43,36,.08);margin-bottom:10px}
+.bd-ntab button{border:0;background:none;font:inherit;font-size:13px;color:var(--bd-mute);padding:6px 0 8px;margin-bottom:-1px;border-bottom:2px solid transparent;cursor:pointer}
+.bd-ntab button.on{color:var(--bd-mint);border-bottom-color:var(--bd-mint);font-weight:600}
+.bd-nl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.bd-nl li{display:flex;align-items:flex-start;gap:10px;padding:10px;border-radius:16px;background:rgba(255,255,255,.85);border:1px solid rgba(255,255,255,.9)}
+.bd-nt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.bd-nt b{font-size:12.5px;font-weight:500;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bd-nt small{font-size:11.5px;color:var(--bd-mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bd-nr{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.bd-nr small{font-size:11px;color:var(--bd-mute);white-space:nowrap}
+.bd-chip{display:inline-flex;align-items:center;min-height:26px;padding:0 12px;border-radius:99px;border:0;background:var(--bd-deep);color:#fff;font:inherit;font-size:12px;font-weight:600;text-decoration:none;cursor:pointer}
+.bd-nnone{padding:8px 2px}
+/* รายละเอียดด้านล่าง: กลืนกับพื้นใหม่ */
+.bd-more-h{max-width:1480px;margin:30px auto 12px;font-size:15px;font-weight:600;color:var(--bd-ink2);letter-spacing:.02em}
+#dashv.bd-on>.dv-sec,#dashv.bd-on>.dv-pair{max-width:1480px;margin-left:auto;margin-right:auto}
+#dashv.bd-on .dv-sec{background:var(--bd-card);border:1px solid var(--bd-line);border-radius:24px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 12px 32px -14px rgba(14,43,36,.16)}
+#dashv.bd-on .dv-ovtop>.dv-kpis{display:none}
+#dashv.bd-on .dv-card{border-radius:18px}
+/* จอแคบ */
+@media (max-width:1180px){.bd{grid-template-columns:1fr}.bd-right{grid-template-columns:repeat(2,minmax(0,1fr))}.bd-right .bd-notes{grid-column:1/-1}}
+@media (max-width:900px){.bd-mem,.bd-stat,.bd-col,.bd-main.noeng .bd-data{grid-column:1/-1}.bd-data{grid-column:span 7}.bd-imp{grid-column:span 5}}
+@media (max-width:640px){#dashv.bd-on{padding:12px 12px 40px}.bd-main{grid-template-columns:1fr}.bd-main>*{grid-column:1/-1!important}.bd-right{grid-template-columns:1fr}.bd-hero{padding:20px}.bd-hero h1{font-size:24px}.bd-hero-r{align-items:flex-start}.bd-hero .dv-ctrl{justify-content:flex-start}.bd-pro{grid-template-columns:1fr}.bd-big,.bd-frac b{font-size:40px}}
+
+/* v16.82 ปรับหลังดูภาพจริง */
+.bd-bar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:-2px}
+.bd-bar>p{margin:0;font-size:13px;color:var(--bd-ink2)}.bd-bar>p b{color:var(--bd-ink);font-weight:600}
+#dashv.bd-on .bd-bar .dv-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0}
+#dashv.bd-on .bd-bar .dv-seg{background:rgba(255,255,255,.7)!important;border:1px solid #fff!important;border-radius:99px!important;padding:3px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#dashv.bd-on .bd-bar .dv-seg button{border-radius:99px!important;background:transparent;color:var(--bd-ink2);border:0}
+#dashv.bd-on .bd-bar .dv-seg button.on{background:var(--bd-deep)!important;color:#fff!important}
+#dashv.bd-on .bd-bar .dv-sync{font-size:12px;color:var(--bd-mute)}
+#dashv.bd-on .bd-bar .dv-btn{border-radius:99px!important;background:rgba(255,255,255,.75)!important;border:1px solid #fff!important;color:var(--bd-ink)!important}
+#dashv.bd-on .bd-try,#dashv .bd-try{border-radius:99px!important}
+.bd-ch2{flex-direction:column;align-items:flex-start;gap:0;margin-bottom:6px}
+.bd-vbars{padding-top:26px;height:170px}
+.bd-segl{flex-wrap:wrap;gap:4px 12px}.bd-segl b{font-weight:600;color:var(--bd-ink)}
+.bd-pro{grid-template-columns:minmax(96px,.75fr) 1.6fr}
+.bd-hero{padding:26px 28px}
 </style>
 </body></html>
