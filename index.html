@@ -813,6 +813,18 @@ async function mAutoChannels(){if(M.role==="sales"||M.role==="viewer"||M.autoBus
   .filter(p=>{let t=tr[Number(p.listItemId)];return!t?.chanGone&&!(t?.chanClaim&&Date.now()-Date.parse(t.chanClaim.at)<5*60e3)&&!(t?.autoChanAt&&t.autoChanErr&&Date.now()-Date.parse(t.autoChanAt)<36e5)});
  for(let p of todo.slice(0,8)){let a=await mApproverOf(p);if(!mIsMe(a))continue;let r=await mAutoChannel(p.id);done.push({code:p.code,...r});if(done.length>=5)break}
  try{await mSetupCatchUp(since)}catch(e){console.warn("[9D] setup catch-up",e)}}finally{M.autoBusy=!1}return done}
+/* ===== v16.81 อนุมัติแล้วแต่ยังไม่มี Channel → บอกว่ารอใคร / ติดอะไร + ปุ่ม "สร้าง Channel ตอนนี้" (เฉพาะคนที่กดอนุมัติ ตามกติกา v16.62) ===== */
+async function mChanWhy(p){if(!p||p.channelId||p.listApproval!=="approved")return null;let t=M.cache?.track?.[Number(p.listItemId)]||{},since=CFG.autoChannelSince||"2026-10-16T00:00:00+07:00";
+ if((p.createdAt||"")<new Date(since).toISOString())return{k:"old",t:"งานก่อนเปิดระบบสร้าง Channel อัตโนมัติ — ผูก Channel เดิมได้ที่ Teams Monitor"};
+ let apv=null;try{apv=await mApproverOf(p)}catch{}let me=mIsMe(apv),who=apv?(apv.name||apv.email):"",first=String(who).split(/[ @]/)[0];
+ if(t.chanGone)return{k:"gone",t:"Channel เดิมถูกลบหรือยกเลิกการเชื่อมแล้ว",me,apv};
+ if(t.autoChanErr)return{k:"err",t:"สร้างอัตโนมัติไม่สำเร็จ"+(t.autoChanAt?" ("+pnlTime(t.autoChanAt)+")":"")+": "+t.autoChanErr+(me?"":" — รอ "+first+" ลองใหม่"),me,apv};
+ if(!apv)return{k:"nobody",t:"ยังหาไม่พบว่าใครกดอนุมัติ (ประวัติใน Lists ไม่มีชื่อผู้อนุมัติ)",me:!1,apv};
+ return{k:"wait",t:me?"คุณเป็นคนอนุมัติงานนี้ — กดสร้าง Channel ได้เลย (หรือรอระบบสร้างให้ภายในไม่กี่นาที)":"รอ "+who+" สร้าง Channel · อนุมัติผ่าน "+apv.how+" — ระบบจะสร้างให้อัตโนมัติเมื่อ "+first+" เปิดเว็บ 9D",me,apv}}
+window.dvMakeChan=async(pid,btn)=>{if(btn){btn.disabled=!0;btn.textContent="กำลังสร้าง…"}try{let st=await dvState(),p=(st.projects||[]).find(x=>x.id===pid),r=await dvPost({action:"channel",projectId:pid,version:p?.version});mToast((p?.code||"")+" · "+(r.chan?.note||"สร้าง Private Channel แล้ว"));DV.stAt=0;M.cacheAt=0;dvRender()}catch(e){mToast("สร้าง Channel ไม่สำเร็จ: "+e.message,!0);if(btn){btn.disabled=!1;btn.textContent="ลองสร้างอีกครั้ง"}}};
+async function dvChanWhyFill(root){if(!root||M.role==="viewer")return;for(let el of root.querySelectorAll("[data-nochan]:not([data-ok])")){el.dataset.ok="1";let p=(DV.st?.projects||[]).find(x=>x.id===el.dataset.nochan);if(!p)continue;let w=null;try{w=await mChanWhy(p)}catch{}if(!w||!el.isConnected)continue;
+  let can=w.me&&(M.role==="admin"||M.role==="engineer")&&w.k!=="old";el.classList.add("nc-"+w.k);el.title=w.t;
+  el.innerHTML=`<span class="nc-t">${mEsc(w.t)}</span>${can?`<button type="button" class="dv-btn nc-go" onclick="event.stopPropagation();dvMakeChan('${mEsc(p.id)}',this)">${w.k==="err"?"ลองสร้างอีกครั้ง":"สร้าง Channel ตอนนี้"}</button>`:""}`}}
 /* Channel ที่เว็บสร้างแต่ยังไม่ได้โพสต์ข้อความเปิดงาน @แท็ก / คัดลอกไฟล์แนบ (เช่น สร้างจากหน้าเว็บเวอร์ชันเก่าที่ยังไม่ได้รีเฟรช) → ทำย้อนหลังครั้งเดียว ครั้งละไม่เกิน 3 งาน */
 async function mSetupCatchUp(since){await mLoad(!0);let st=await mState(),tr=M.cache.track,n=0;
  for(let p of st.projects){if(n>=3)break;if(!String(p.id).startsWith("sp-")||!p.channelId||!p.teamId||(p.createdAt||"")<since)continue;let t=tr[Number(p.listItemId)]||{};if(t.setupAt)continue;
@@ -2981,7 +2993,7 @@ async function dvStatusPage(host,id){let st=await dvState();if(!dvRenderCurrent(
  let row=x=>{if(x.s==="pending"||x.s==="rejected")return prow(x);let r=tsr(x.p),d=days(since(x)),q=[x.p.code,x.p.name,x.p.client,acc[x.p.accountId]?.name].join(" ").toLowerCase();
   return`<li class="dv-prow" data-q="${mEsc(q)}"><div class="dv-pmain"><button type="button" class="dv-popen" onclick="dvPanel('${mEsc(x.p.id)}')" title="เปิดรายละเอียดและคุยในทีม"><span class="dv-code">${mEsc(x.p.code)}</span>${dvUnreadDot(x.p)}</button>${dupB(x)}<b>${mEsc(x.p.name!==x.p.code?x.p.name:"")||"&nbsp;"}</b><span>${mEsc(acc[x.p.accountId]?.name||"")}${x.p.client&&x.p.client!=="—"?" · "+mEsc(x.p.client):""}</span><small class="ws-status-engineer">Engineer: ${mEsc(x.engineer.label)}</small></div>
    <div class="dv-pst">${dvPChip(x.s)}${x.s==="active"?dvStepField(subView(x.sb)):""}${dvRevB(x.p)}${dvHoldChip(x.sb)}${x.sb?.over&&["C","S"].includes(SUBST[x.sb.sub]?.z)&&M.role!=="viewer"&&(eng||x.p.accountId==="acc-"+me)?`<button type="button" class="dv-link dv-holdq" onclick="dvHold('${mEsc(x.p.id)}')" title="ลูกค้ายังไม่ตอบ / โครงการเลื่อน? พักงานไว้แล้วตั้งวันตาม">พักงานไว้?</button>`:""}<small>${x.p.pstat?.at?"ตั้งแต่ "+dvTH2(dvDay(Date.parse(x.p.pstat.at)))+" · "+d+" วัน"+(x.p.pstat.by?" · "+mEsc(x.p.pstat.by)+(x.p.pstat.via==="teams"?" (Teams)":""):""):"อนุมัติเมื่อ "+dvTH2(dvDay(Date.parse(x.p.createdAt||0)))}</small>${x.s==="delivered"&&d>=60?`<small class="dv-warn">${dvIcon.warn} รอลูกค้าเกิน 60 วัน</small>`:""}</div>
-   <div class="dv-pch">${pnlChan(x.p).channelId?`<button type="button" class="ui-act dv-pchat" onclick="dvPanel('${mEsc(x.p.id)}','chat')">${uiA("chat")}${dvUnreadDot(x.p)}</button>`:""}${r?`<a class="ui-act" href="${mEsc(r.url||x.p.channelUrl||"#")}" target="_blank" rel="noreferrer">${uiA("teams")}</a><small>${r.last?"ล่าสุด "+dvAgo(r.last)+"ที่แล้ว":"ยังไม่มีข้อความ"}</small>`:x.p.channelUrl?`<a class="ui-act" href="${mEsc(x.p.channelUrl)}" target="_blank" rel="noreferrer">${uiA("teams")}</a>`:`<small>ยังไม่มี Channel</small>`}${mailB(x)}</div>
+   <div class="dv-pch">${pnlChan(x.p).channelId?`<button type="button" class="ui-act dv-pchat" onclick="dvPanel('${mEsc(x.p.id)}','chat')">${uiA("chat")}${dvUnreadDot(x.p)}</button>`:""}${r?`<a class="ui-act" href="${mEsc(r.url||x.p.channelUrl||"#")}" target="_blank" rel="noreferrer">${uiA("teams")}</a><small>${r.last?"ล่าสุด "+dvAgo(r.last)+"ที่แล้ว":"ยังไม่มีข้อความ"}</small>`:x.p.channelUrl?`<a class="ui-act" href="${mEsc(x.p.channelUrl)}" target="_blank" rel="noreferrer">${uiA("teams")}</a>`:x.p.listApproval==="approved"?`<small class="dv-nochan" data-nochan="${mEsc(x.p.id)}">ยังไม่มี Channel</small>`:`<small>ยังไม่มี Channel</small>`}${mailB(x)}</div>
    <div class="dv-pact">${acts(x)}</div><i class="dv-pgo" aria-hidden="true"></i></li>`};
  /* v16.17 มุมมองบอร์ด: คอลัมน์ตามขั้นตอน (งานอยู่ในมือใคร) */
  let bkey=x=>x.s==="active"?(x.sb?.sub||"recv"):["won","lost","cancelled"].includes(x.s)?"closed":x.s;
@@ -3016,7 +3028,7 @@ async function dvStatusPage(host,id){let st=await dvState();if(!dvRenderCurrent(
   if(more)result.insertAdjacentHTML("beforeend",`<p class="dv-bmore dv-paging">${DV.stv==="board"?"แสดงเป็นชุดในแต่ละคอลัมน์":"แสดง "+Math.min(limit,rows.length)+" จาก "+rows.length+" โครงการ"} <button type="button" class="dv-sb" onclick="dvSMore()">แสดงเพิ่ม</button></p>`);
   dvQNote(DV.q,rows.length,"sf");dvStatusWire(result);DV.scsvRows=rows;/* v16.71 แผงที่เปิดอยู่ วาดใหม่ตามสถานะล่าสุด */if(typeof PNL!=="undefined"&&PNL.pid&&PNL.tab==="info"&&document.body.classList.contains("pnl-on")&&typeof pnlPaint==="function")dvState().then(st=>{let p=pnlFind(st,PNL.pid);if(p&&PNL.pid===p.id)pnlPaint(st,p)}).catch(()=>{})};
  DV.statusPaint();dvRestoreSearch(host,focus);dvPHeadWire(host,()=>DV.scsvRows||[])}
-function dvStatusWire(host){try{dvBoardDnD(host)}catch(e){console.warn("[9D] board dnd",e)}
+function dvStatusWire(host){try{dvBoardDnD(host)}catch(e){console.warn("[9D] board dnd",e)}try{dvChanWhyFill(host)}catch(e){}
  /* v16.71 มือถือ: แตะที่ใดก็ได้ในแถว → เปิดแผงงาน */host.querySelectorAll(".dv-prow").forEach(li=>li.onclick=e=>{if((typeof innerWidth==="number"?innerWidth:1e4)>760||e.target.closest("a,button,select,input,label,summary"))return;li.querySelector(".dv-popen")?.click()});
  host.querySelectorAll(".dv-sb[data-pid]").forEach(b=>b.onclick=async()=>{let s=b.dataset.s,code=b.dataset.code;if(["won","lost","cancelled"].includes(s)&&!confirm("ปิดโครงการ "+code+" เป็น "+PSTAT[s].t+" ?"))return;if(s==="active"&&!confirm("เปิดงานใหม่ "+code+" ? สถานะจะกลับเป็น กำลังทำ"))return;
   b.disabled=!0;try{let r=await dvPost({action:"pstatus",projectId:b.dataset.pid,status:s});mToast((r.queued?"รับคำสั่งแล้ว · ":"")+code+" · "+PSTAT[s].t+(r.note?" — "+r.note:""))}catch(e){mToast("เปลี่ยนสถานะไม่สำเร็จ: "+e.message,!0)}DV.stAt=0;M.cacheAt=0;dvRender()});
@@ -3599,7 +3611,7 @@ window.dvPanelTab=async t=>{PNL.tab=t;let st=await dvState(),p=pnlFind(st,PNL.pi
 function pnlPaint(st,p){let a=document.getElementById("pnl");if(!a)return;let acc=(st.accounts||[]).find(x=>x.id===p.accountId),s=mPStat(p),sb=s==="active"?mSubOf(p):null,ix=dvCityEng(p),eng=ix>=0?dvTitle(Hd[ix]):"—",ch=pnlChan(p),un=dvUnread(p);
  let code=String(p.code).replace(/['\\]/g,"");
  let chip=["pending","rejected"].includes(s)?`<span class="dv-st ${s==="rejected"?"no":"gry"}">${s==="rejected"?"ไม่อนุมัติ":"รออนุมัติ"}</span>`:dvPChip(s);
- let info=`<dl class="pnl-dl"><div><dt>ลูกค้า</dt><dd>${mEsc(p.client&&p.client!=="—"?p.client:"—")}</dd></div><div><dt>เซลส์</dt><dd>${mEsc(acc?.name||"—")}</dd></div><div><dt>Engineer</dt><dd>${mEsc(eng)}</dd></div><div><dt>สร้างเมื่อ</dt><dd>${p.createdAt?mEsc(dvTH2(dvDay(Date.parse(p.createdAt)))):"—"}</dd></div>
+ let info=`<dl class="pnl-dl"><div><dt>ลูกค้า</dt><dd>${mEsc(p.client&&p.client!=="—"?p.client:"—")}</dd></div><div><dt>เซลส์</dt><dd>${mEsc(acc?.name||"—")}</dd></div><div><dt>Engineer</dt><dd>${mEsc(eng)}</dd></div><div><dt>สร้างเมื่อ</dt><dd>${p.createdAt?mEsc(dvTH2(dvDay(Date.parse(p.createdAt)))):"—"}</dd></div>${!ch.channelId&&p.listApproval==="approved"?`<div class="w2"><dt>Teams Channel</dt><dd class="dv-nochan pnl-nochan" data-nochan="${mEsc(p.id)}">ยังไม่มี Channel · กำลังตรวจว่ารออะไร…</dd></div>`:""}
    ${sb?`<div class="w2"><dt>ขั้นตอนตอนนี้</dt><dd><span class="dv-st sub${sb.over?" over":""}" style="--c:${STEPCOL[sb.sub]||"#2B5FB4"}">${mEsc(mCardName(sb.sub).label)}</span> อยู่ที่ <b>${mEsc(mCardName(sb.sub).who||"เรา")}</b> · ${sb.days??0} วัน${sb.over?' · <em class="pnl-over">เกินกำหนด</em>':""}</dd></div>${sb.held?`<div class="w2"><dt>พักงานไว้</dt><dd>${mEsc(mHoldWhy(sb.held.why))}${sb.held.note?" — "+mEsc(sb.held.note):""} · ตามอีกครั้ง <b>${mEsc(dvTH2(sb.held.until))}</b>${sb.held.due?' · <em class="pnl-over">ถึงวันแล้ว</em>':""} · ตั้งโดย ${mEsc(sb.held.by)}</dd></div>`:""}`:""}</dl>
   <div class="pnl-links">${ch.url?`<a class="dv-btn" href="${mEsc(ch.url)}" target="_blank" rel="noreferrer">${uiA("teams")}</a>`:""}${p.listItemUrl?`<a class="dv-btn" href="${mEsc(p.listItemUrl)}" target="_blank" rel="noreferrer">${uiA("sharepoint")}</a>`:""}<button type="button" class="dv-btn" onclick="dvMailForCode('${mEsc(code)}')">${uiA("mail")}</button>${["active","delivered"].includes(s)?`<button type="button" class="dv-btn" onclick="dvPanelClose();dvToStatus('${mEsc(code)}','${s}')">${uiA("status")}</button>`:""}</div>
   ${p.serviceRequest?.notes?`<h3 class="pnl-h3">รายละเอียดคำขอ</h3><p class="pnl-note">${mEsc(String(p.serviceRequest.notes).slice(0,1200))}</p>`:""}
@@ -3608,6 +3620,7 @@ function pnlPaint(st,p){let a=document.getElementById("pnl");if(!a)return;let ac
   <div class="pnl-tabs" role="tablist"><button type="button" role="tab" aria-selected="${PNL.tab==="info"}" class="${PNL.tab==="info"?"on":""}" onclick="dvPanelTab('info')">รายละเอียด</button><button type="button" role="tab" aria-selected="${PNL.tab==="chat"}" class="${PNL.tab==="chat"?"on":""}" onclick="dvPanelTab('chat')">${uiA("chat")}${un?' <i class="pnl-dot" aria-label="มีข้อความใหม่"></i>':""}</button><button type="button" role="tab" aria-selected="${PNL.tab==="files"}" class="${PNL.tab==="files"?"on":""}" onclick="dvPanelTab('files')">ไฟล์</button></div>
   <div class="pnl-body" role="tabpanel">${PNL.tab==="files"?'<div class="fv-tab"></div>':PNL.tab==="info"?info:`<div class="pnl-chat" aria-live="polite"><p class="pnl-mut pnl-load">กำลังโหลดข้อความ…</p></div>${ch.channelId&&ch.teamId?pnlComposer():""}`}</div>`;try{pnlActs(a,p.id)}catch(e){console.warn(e)}
  if(PNL.tab==="files")fvTab(a,p,ch);
+ if(PNL.tab==="info")dvChanWhyFill(a);
  if(PNL.tab==="chat"){if(!ch.channelId||!ch.teamId)a.querySelector(".pnl-chat").innerHTML=`<div class="pnl-empty"><b>งานนี้ยังไม่มี Teams Channel</b><p>Channel จะถูกสร้างโดยคนที่กดอนุมัติงาน · ระหว่างนี้คุยผ่านเว็บไม่ได้</p></div>`;else{pnlWire(a,ch);if(PNL.msgs)pnlRender(a,ch)}}}
 function pnlComposer(){return`<form class="pnl-comp" novalidate><div class="pnl-replyto" hidden></div><div class="pnl-ments"></div><div class="pnl-pend"></div>
   <label class="sr" for="pnl-ta">ข้อความ</label><textarea id="pnl-ta" rows="2" placeholder="พิมพ์ข้อความถึงทีม… (Ctrl+Enter เพื่อส่ง)"></textarea>
@@ -4194,7 +4207,7 @@ function mDashRender(){let importable=new Set(mImportCandidates().map(mImportKey
 function mNavInject(){return;/* v15: Teams Monitor รวมอยู่ในแดชบอร์ดแล้ว */if(M.role==="sales"||M.role==="viewer"||document.getElementById("nav-teams"))return;let items=[...document.querySelectorAll(".sidebar .nav-item")],ref=items.find(x=>x.textContent.includes("ติดตาม Sales"))||items.pop();if(!ref)return;
  let n=document.createElement("button");n.id="nav-teams";n.type="button";n.className="nav-item";n.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg><span>Teams Monitor</span>';n.onclick=()=>mDash();ref.after(n)}
 /* แจ้งเตือนมุมขวาล่าง (ใช้กับงานอัตโนมัติ) */
-var M_VER="v16.80";
+var M_VER="v16.81";
 /* เติม Project Code อัตโนมัติเมื่อเปิดหน้าต่าง Service Request (ช่องว่างเท่านั้น, แก้ได้) */
 function mCodeAuto(){let el=[...document.querySelectorAll("input[name=code]")].find(x=>!x.closest("#dashv"));if(!el||el.dataset.auto)return;el.dataset.auto="1";mCodeDupWatch(el);mOnBehalfUI(el);if(el.value||!M.profile)return;
  let r;try{r=mNextCode(M.profile.email,M.profile.name)}catch(e){console.warn("[9D] code",e);return}
@@ -6293,5 +6306,17 @@ button.flw-box:focus-visible{outline:2px solid #8EA8FF;outline-offset:3px}
 .pwa-pull i{font-style:normal;font-size:16px;transition:transform .2s}
 .pwa-pull.go{color:#1E4A90;font-weight:600}.pwa-pull.go i{transform:rotate(180deg)}
 @media (display-mode: standalone){body{overscroll-behavior-y:contain}}
+</style>
+<style id="v1681">
+/* ===== v16.81 อนุมัติแล้วแต่ยังไม่มี Channel ===== */
+.dv-nochan{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.dv-nochan .nc-t{color:#7A5200}
+.dv-nochan.nc-err .nc-t{color:#A03030}
+.dv-nochan.nc-old .nc-t,.dv-nochan.nc-nobody .nc-t{color:#5A6478}
+.dv-nochan .nc-go{min-height:34px;padding:0 12px;font-size:13px;font-weight:600;background:#2B5FB4;border-color:#2B5FB4;color:#fff}
+.dv-nochan .nc-go:hover{background:#244F97}
+.pnl-nochan{display:flex;font-size:13.5px;line-height:1.5}
+.pnl-nochan .nc-t{flex:1 1 220px}
+#dashv small.dv-nochan{max-width:520px;font-size:12.5px;line-height:1.45}
 </style>
 </body></html>

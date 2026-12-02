@@ -129,3 +129,8 @@
 - ปิด Power Automate flow ทดสอบ "ECC Initialize approval state" และ "Approval gate TEST" — ต้องให้เจ้าของล็อกอิน Power Automate เอง และต้องได้คำยืนยันก่อนปิด
 - ออกแบบหน้าล็อกอินใหม่ — เสนอไว้ ยังไม่ได้สั่งทำ
 - ยังไม่ได้ทดสอบ v16.74–76 กับข้อมูลจริง (พักงาน/เลิกพักโพสต์ลง Teams จริง)
+
+### v16.81 — mChanWhy / dvChanWhyFill / dvMakeChan
+- `mChanWhy(p)` (วางก่อนบล็อก "Channel ที่เว็บสร้างแต่ยังไม่ได้โพสต์ข้อความเปิดงาน") คืน `{k:"wait"|"err"|"nobody"|"old"|"gone", t, me, apv}` สำหรับงานที่ `listApproval==="approved"` และยังไม่มี `channelId`
+- `dvChanWhyFill(root)` เติมข้อความลงใน `[data-nochan]` (แถวงานผ่าน dvStatusWire, แผงผ่าน PNL.tab==="info"); ปุ่มสร้างโชว์เฉพาะเมื่อ `mIsMe(ผู้อนุมัติ)` — ห้ามเปิดให้คนอื่นสร้างแทน
+
