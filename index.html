@@ -1872,6 +1872,8 @@ var BD_IC={plus:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" str
  prog:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="14" r="6"/><circle cx="15" cy="9" r="6" fill="#DCEBFB"/></svg>',
  ok:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>'};
 var BD_DOW=["อา.","จ.","อ.","พ.","พฤ.","ศ.","ส."],BD_MON=["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
+/* v16.84 ชื่องานที่ซ้ำสองท่อน ("SFP เน็ตเวิลด์ SFP เน็ตเวิลด์") แสดงครั้งเดียว */
+function bdNm(p){let n=String(p.name&&p.name!==p.code?p.name:p.client||"").trim().replace(/\s+/g," "),w=n.split(" ");if(w.length>1&&w.length%2===0){let h=w.length/2,a=w.slice(0,h).join(" ");if(a===w.slice(h).join(" "))return a}return n}
 function bdData(st,keys,staff){let me=String(M.profile?.email||"").toLowerCase(),eng=mIsEng(),acc=Object.fromEntries((st.accounts||[]).map(a=>[a.id,a])),day=iso=>iso?dvDay(Date.parse(iso)):"",inK=new Set(keys);
  let P=(st.projects||[]).filter(p=>String(p.id).startsWith("sp-")),mine=p=>String(p.accountId||"").toLowerCase()==="acc-"+me,S=eng?P:P.filter(mine);
  let rows=S.filter(p=>p.listApproval==="approved").map(p=>{let s=mPStat(p);return{p,s,b:s==="active"?mSubOf(p):null}});
@@ -1919,7 +1921,7 @@ function bdStats(D){let n=D.apIn.length,k=D.apDone.length,ticks=40,on=n?Math.rou
  <div class="bd-ticks" role="img" aria-label="ส่งงานแล้ว ${k} จาก ${n} งาน">${Array.from({length:ticks},(_,i)=>`<i class="${i<on?"on":""}"></i>`).join("")}</div>
  <div class="bd-tiles"><button type="button" onclick="dvGo('projects')"><span class="bd-ti">${BD_IC.done}</span><b>${dvNum(D.closed.length+D.sent.length)}</b><small>ส่งงาน / ปิดงานแล้ว</small></button><button type="button" onclick="dvGo('projects')"><span class="bd-ti">${BD_IC.prog}</span><b>${dvNum(D.act.length)}</b><small>กำลังดำเนินการ</small></button></div></section>`}
 function bdFocus(D){let x=D.td.top[0];
- return`<section class="bd-card bd-dark bd-focus" style="--i:5" aria-label="งานที่ต้องตามก่อน">${x?`<button type="button" class="bd-fpill" onclick="dvPanel('${mEsc(x.p.id)}')"><span class="bd-dot"></span><span class="bd-ft"><b>${mEsc(x.p.code)} · ${mEsc(x.p.name&&x.p.name!==x.p.code?x.p.name:x.p.client||"")}</b><small>${mEsc(mCardName(x.b.sub).label)} · ${x.hd?"ถึงวันตามงาน":(x.b.days??0)+" วัน"+(x.b.over?" · เกินกำหนด":"")}</small></span><span class="bd-fgo">${BD_IC.arr}</span></button>`:`<p class="bd-fpill bd-fnone">${BD_IC.ok} ไม่มีงานค้างที่${D.eng?"ทีมเรา":"คุณ"}</p>`}
+ return`<section class="bd-card bd-dark bd-focus" style="--i:5" aria-label="งานที่ต้องตามก่อน">${x?`<button type="button" class="bd-fpill" onclick="dvPanel('${mEsc(x.p.id)}')"><span class="bd-dot"></span><span class="bd-ft"><b>${mEsc(x.p.code)} · ${mEsc(bdNm(x.p))}</b><small>${mEsc(mCardName(x.b.sub).label)} · ${x.hd?"ถึงวันตามงาน":(x.b.days??0)+" วัน"+(x.b.over?" · เกินกำหนด":"")}</small></span><span class="bd-fgo">${BD_IC.arr}</span></button>`:`<p class="bd-fpill bd-fnone">${BD_IC.ok} ไม่มีงานค้างที่${D.eng?"ทีมเรา":"คุณ"}</p>`}
  <p class="bd-fcap">งานที่ควรตามก่อน${D.td.top.length>1?` · และอีก ${D.td.top.length-1} งานในรายการ`:""}</p></section>`}
 function bdAppr(D){let apr=D.eng&&M.isApprover,w=p=>Math.max(0,Math.floor((Date.now()-Date.parse(p.createdAt||0))/864e5));
  return`<section class="bd-card bd-pro" style="--i:6" aria-labelledby="bd-ap-h"><div class="bd-pro-l"><span class="bd-bolt">${BD_IC.bolt}</span><b class="bd-pro-n">${dvNum(D.pend.length)}</b><small>${D.eng?"คำขอรออนุมัติ":"คำขอของฉัน"}</small></div>
@@ -1937,9 +1939,9 @@ window.bdDay=d=>{BD.day=d;let el=document.getElementById("bd-cal");if(el)el.inne
 function bdLatest(D){let col=p=>{if(p.listApproval==="pending")return"#C9A227";if(p.listApproval==="rejected")return"#8A93A3";let s=mPStat(p);if(s==="won")return"#3E9B5A";if(s==="lost"||s==="cancelled")return"#8A93A3";let b=s==="active"?mSubOf(p):null;return STEPCOL[b?.sub]||"#2E8A6C"},
   lab=p=>p.listApproval==="pending"?"รออนุมัติ":p.listApproval==="rejected"?"ไม่อนุมัติ":({won:"WIN",lost:"LOSS",cancelled:"ยกเลิก"})[mPStat(p)]||mCardName(mSubOf(p)?.sub||"recv").label;
  return`<section class="bd-card bd-last" style="--i:8" aria-labelledby="bd-ls-h"><div class="bd-ch"><h2 id="bd-ls-h">งานล่าสุด</h2><button type="button" class="bd-ic" onclick="dvGo('projects')" aria-label="ดูโครงการทั้งหมด">${BD_IC.arr}</button></div>
- ${D.latest.length?`<div class="bd-hs">${D.latest.map(p=>{let sr=p.serviceRequest||{},br=(sr.brands||[])[0]||(sr.workTypes||[])[0]||p.client||"";return`<button type="button" class="bd-lc" onclick="dvPanel('${mEsc(p.id)}')"><span class="bd-th" style="--c:${col(p)}"><span class="bd-blob"></span><b>${mEsc(String(br).slice(0,14))}</b><em>${mEsc(lab(p))}</em></span><span class="bd-lt">${mEsc(p.code)} · ${mEsc(p.name&&p.name!==p.code?p.name:p.client||"")}</span><small>${mEsc(D.acc[p.accountId]?.name||"")}</small><small class="bd-lm">${p.createdAt?mEsc(dvTH(dvDay(Date.parse(p.createdAt)))):""} · ${dvAgo(p.createdAt)}ที่แล้ว</small></button>`}).join("")}</div>`:`<p class="bd-cap">ยังไม่มีงาน</p>`}</section>`}
+ ${D.latest.length?`<div class="bd-hs">${D.latest.map(p=>{let sr=p.serviceRequest||{},br=(sr.brands||[])[0]||(sr.workTypes||[])[0]||p.client||"";return`<button type="button" class="bd-lc" onclick="dvPanel('${mEsc(p.id)}')"><span class="bd-th" style="--c:${col(p)}"><span class="bd-blob"></span><b>${mEsc(String(br).slice(0,14))}</b><em>${mEsc(lab(p))}</em></span><span class="bd-lt">${mEsc(p.code)} · ${mEsc(bdNm(p))}</span><small>${mEsc(D.acc[p.accountId]?.name||"")}</small><small class="bd-lm">${p.createdAt?mEsc(dvTH(dvDay(Date.parse(p.createdAt)))):""} · ${dvAgo(p.createdAt)}ที่แล้ว</small></button>`}).join("")}</div>`:`<p class="bd-cap">ยังไม่มีงาน</p>`}</section>`}
 function bdNtHtml(){let L=BD.nts.filter(x=>BD.nt==="all"||(BD.nt==="ment"?x.k==="ment":x.k!=="ment")).slice(0,6);
- return L.length?`<ul class="bd-nl">${L.map(x=>{let who=x.k==="ment"?x.m.by:x.t.split(" ส่งคำขอใหม่")[0];return`<li>${bdAv(x.k==="ment"||x.k==="new"?who:x.p?.code||"9D")}<span class="bd-nt"><b>${mEsc(x.t)}${x.k==="ment"?"":": "+mEsc(x.p.code+(x.p.name&&x.p.name!==x.p.code?" "+x.p.name:""))}</b>${x.k==="ment"&&x.m.text?`<small>“${mEsc(String(x.m.text).slice(0,90))}”</small>`:""}<small class="bd-tag">${({ment:"แท็ก",new:"คำขอ",ok:"อนุมัติ",sent:"ส่งงาน",won:"WIN",lost:"LOSS",cancelled:"ยกเลิก"})[x.k]}</small></span>
+ return L.length?`<ul class="bd-nl">${L.map(x=>{let who=x.k==="ment"?x.m.by:x.t.split(" ส่งคำขอใหม่")[0];return`<li>${bdAv(x.k==="ment"||x.k==="new"?who:x.p?.code||"9D")}<span class="bd-nt"><b>${mEsc(x.t)}${x.k==="ment"?"":": "+mEsc(x.p.code+(bdNm(x.p)?" "+bdNm(x.p):""))}</b>${x.k==="ment"&&x.m.text?`<small>“${mEsc(String(x.m.text).slice(0,90))}”</small>`:""}<small class="bd-tag">${({ment:"แท็ก",new:"คำขอ",ok:"อนุมัติ",sent:"ส่งงาน",won:"WIN",lost:"LOSS",cancelled:"ยกเลิก"})[x.k]}</small></span>
   <span class="bd-nr">${x.k==="ment"?`<a class="bd-chip" href="${mEsc(mentLink(x.m))}" target="_blank" rel="noreferrer">เปิด</a>`:`<button type="button" class="bd-chip" onclick="dvPanel('${mEsc(x.p.id)}')">ดู</button>`}<small>${dvAgo(x.at)}ที่แล้ว</small></span></li>`}).join("")}</ul>`:`<p class="bd-cap bd-nnone">ไม่มีการแจ้งเตือนในหมวดนี้</p>`}
 window.bdNt=k=>{BD.nt=k;let h=document.getElementById("bd-nt");if(h)h.innerHTML=bdNtHtml();document.querySelectorAll(".bd-ntab button").forEach(b=>{let on=b.dataset.k===k;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)})};
 function bdNotes(D,staff){let tabs=[["all","ภาพรวม"],...(staff?[["ment","@ถึงคุณ"+(D.ments.length?" "+D.ments.length:"")]]:[]),["work","งานเข้า"]];
@@ -4303,7 +4305,7 @@ function mDashRender(){let importable=new Set(mImportCandidates().map(mImportKey
 function mNavInject(){return;/* v15: Teams Monitor รวมอยู่ในแดชบอร์ดแล้ว */if(M.role==="sales"||M.role==="viewer"||document.getElementById("nav-teams"))return;let items=[...document.querySelectorAll(".sidebar .nav-item")],ref=items.find(x=>x.textContent.includes("ติดตาม Sales"))||items.pop();if(!ref)return;
  let n=document.createElement("button");n.id="nav-teams";n.type="button";n.className="nav-item";n.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg><span>Teams Monitor</span>';n.onclick=()=>mDash();ref.after(n)}
 /* แจ้งเตือนมุมขวาล่าง (ใช้กับงานอัตโนมัติ) */
-var M_VER="v16.83";
+var M_VER="v16.84";
 /* เติม Project Code อัตโนมัติเมื่อเปิดหน้าต่าง Service Request (ช่องว่างเท่านั้น, แก้ได้) */
 function mCodeAuto(){let el=[...document.querySelectorAll("input[name=code]")].find(x=>!x.closest("#dashv"));if(!el||el.dataset.auto)return;el.dataset.auto="1";mCodeDupWatch(el);mOnBehalfUI(el);if(el.value||!M.profile)return;
  let r;try{r=mNextCode(M.profile.email,M.profile.name)}catch(e){console.warn("[9D] code",e);return}
@@ -6679,5 +6681,14 @@ body.ui-glass #dashv.bd-anim>:is(.dv-head,.dv-sec,.dv-kpis,.dv-card,.dv-fbar,.dv
 body.ui-glass #dashv.bd-anim>:nth-child(2){animation-delay:50ms}body.ui-glass #dashv.bd-anim>:nth-child(3){animation-delay:100ms}body.ui-glass #dashv.bd-anim>:nth-child(n+4){animation-delay:150ms}
 @media (prefers-reduced-motion:reduce){body.ui-glass #dashv.bd-anim>*{animation:none!important}body.ui-glass :is(#dashv .dv-kpi,#dashv .dv-mini,.main-content .approval-card,.main-content .engineer-card):hover{transform:none}}
 @media (max-width:760px){body.ui-glass .main-content{background-attachment:scroll}body.ui-glass :is(#dashv .dv-head,.main-content>.page-heading){border-radius:20px!important;padding:18px!important}body.ui-glass :is(#dashv .dv-head h1,.main-content>.page-heading h1){font-size:22px!important}}
+
+/* v16.84 กันล้นขอบ: คอลัมน์กริดภายในหดได้ (ข้อความยาว/บรรทัดเดียวไม่ดันการ์ด) */
+.bd-right,.bd-col,.bd-nl{grid-template-columns:minmax(0,1fr)}
+.bd-right>*,.bd-col>*,.bd-nl>li,.bd-main>*{min-width:0}
+.bd-nl li{overflow:hidden}
+.bd-nt b{overflow-wrap:anywhere}
+#dashv a.bd-chip,#dashv .bd-chip{color:#fff!important;text-decoration:none}
+@media (max-width:1180px){.bd-right{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.bd-right{grid-template-columns:minmax(0,1fr)}}
 </style>
 </body></html>
