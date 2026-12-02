@@ -1,0 +1,6 @@
+const test=require('node:test'),assert=require('node:assert');const fs=require('fs');
+const html=fs.readFileSync(__dirname+'/../index.html','utf8');const css=html.slice(html.indexOf('<style id="v1683">'),html.indexOf('</style>',html.indexOf('<style id="v1683">')));
+test('ธีมกระจกเปิดทั้งแอป (body.ui-glass) และปิดได้ด้วยปุ่มมุมมองเดิม',()=>{assert.match(html,/function bdGlass\(\)\{try\{if\(typeof document!=="undefined"&&document\.body\)document\.body\.classList\.toggle\("ui-glass",BD\.view==="bento"\)/);assert.match(html,/host\.classList\?\.toggle\("bd-on",BD\.view==="bento"\);bdGlass\(\)/);assert.match(html,/bdGlass\(\);dvRender\(\)\}/)});
+test('ใช้สีเดิมของเว็บ: CI Blue / Cyan / Indigo และสีหลักตาม --ws-accent',()=>{assert.match(css,/--g-acc:var\(--ws-accent,#005CB9\)/);assert.match(css,/--g-ind:#4B4FC2/);assert.match(css,/#00ADEF/);assert.doesNotMatch(css,/#0E2B24|#2E8A6C|#F2A27A/)});
+test('ครอบคลุมหน้าของ 9D (#dashv) และหน้าเดิมของแอป (.main-content)',()=>{for(const k of ['#dashv .dv-head','.main-content>.page-heading','.main-content>.panel','.main-content .approval-card','.main-content .engineer-card','.main-content .integration-card','#dashv .dv-kpi','.topbar','.sidebar'])assert.ok(css.includes(k),k)});
+test('เคารพการลดภาพเคลื่อนไหว',()=>{assert.match(css,/prefers-reduced-motion:reduce/)});

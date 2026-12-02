@@ -139,3 +139,8 @@
 - `dvBento(st,keys,rl,staff,head)` ยืม `.dv-ctrl` และฟอร์มเลือกช่วงจาก head เดิม (ตัดปุ่ม dv-new ออก) · ปฏิทิน/แท็บแจ้งเตือนวาดซ้ำเฉพาะส่วน (`bdWk`, `bdDay`, `bdNt`) ไม่เรียก dvRender
 - CSS `<style id="v1682">` ใช้ได้เฉพาะ `#dashv.bd-on` (คลาสถูกสลับต้น dvRender เฉพาะหน้า home)
 
+### v16.83 — ธีมกระจกทั้งแอป (body.ui-glass)
+- `bdGlass()` สลับ `body.ui-glass` ตาม `BD.view` (เรียกตอนโหลด, ใน bdView และต้น dvRender) · `#dashv.bd-on` เปิดทุกหน้าแล้ว (ไม่ใช่แค่ home) · `bd-anim` ใส่ 1.4 วินาทีเมื่อเปลี่ยนหน้า
+- CSS ทั้งหมดอยู่ใน `<style id="v1683">` และขึ้นต้นด้วย `body.ui-glass` — หน้าใหม่ที่ใช้ .dv-head/.dv-sec/.dv-card/.dv-kpi จะได้ธีมเอง · หน้าเดิมของแอปจับด้วย .page-heading/.panel/.approval-card/.engineer-card/.integration-card
+- สีห้ามฮาร์ดโค้ดเขียว — ใช้ --g-acc (ตาม --ws-accent) / --g-ind / #00ADEF
+

@@ -1858,8 +1858,9 @@ function dvRenderCurrent(id,page){return id===undefined||(id===DV.renderId&&DV.p
    ใช้ข้อมูลจริงชุดเดียวกับหน้าภาพรวมเดิม · สลับกลับมุมมองเดิมได้ (localStorage 9d-home) */
 var BD={view:"bento",wk:0,day:"",nt:"all",ev:{},nts:[]};
 try{BD.view=(typeof localStorage!=="undefined"&&localStorage.getItem("9d-home"))||"bento"}catch{}
-window.bdView=v=>{BD.view=v==="classic"?"classic":"bento";try{localStorage.setItem("9d-home",BD.view)}catch{}dvRender()};
-var BD_AVC=["#0F4C3A","#2E8A6C","#B8693F","#4B4FC2","#9C3A68","#2F7FB8"];
+function bdGlass(){try{if(typeof document!=="undefined"&&document.body)document.body.classList.toggle("ui-glass",BD.view==="bento")}catch{}}bdGlass();
+window.bdView=v=>{BD.view=v==="classic"?"classic":"bento";try{localStorage.setItem("9d-home",BD.view)}catch{}bdGlass();dvRender()};
+var BD_AVC=["#005CB9","#4B4FC2","#0E7490","#2B5FB4","#7A35BD","#1F6F8B"];
 function bdAv(name,cls){let n=String(name||"?").trim(),ini=(n.replace(/^(คุณ|นาย|นางสาว|นาง)\s*/,"")||"?").slice(0,1).toUpperCase(),h=0;for(let c of n)h=(h*31+c.charCodeAt(0))>>>0;return`<span class="bd-av ${cls||""}" style="--c:${BD_AVC[h%BD_AVC.length]}" aria-hidden="true">${mEsc(ini)}</span>`}
 var BD_IC={plus:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
  arr:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
@@ -1868,7 +1869,7 @@ var BD_IC={plus:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" str
  bolt:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
  bell:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg>',
  done:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="12" height="12" rx="2"/><rect x="8" y="3" width="12" height="12" rx="2"/></svg>',
- prog:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="14" r="6"/><circle cx="15" cy="9" r="6" fill="#CFEDE2"/></svg>',
+ prog:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="14" r="6"/><circle cx="15" cy="9" r="6" fill="#DCEBFB"/></svg>',
  ok:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>'};
 var BD_DOW=["อา.","จ.","อ.","พ.","พฤ.","ศ.","ส."],BD_MON=["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
 function bdData(st,keys,staff){let me=String(M.profile?.email||"").toLowerCase(),eng=mIsEng(),acc=Object.fromEntries((st.accounts||[]).map(a=>[a.id,a])),day=iso=>iso?dvDay(Date.parse(iso)):"",inK=new Set(keys);
@@ -1949,7 +1950,7 @@ function dvBento(st,keys,rl,staff,head){let D=bdData(st,keys,staff);BD.ev=D.ev;B
  return`<div class="bd"><div class="bd-bar"><p>ภาพรวม · <b>${mEsc(rl)}</b></p>${ctrl}</div>${form?`<div class="bd-form">${form}</div>`:""}<div class="bd-main${D.eng?"":" noeng"}">${bdHero(D,"",staff)}${D.eng?bdMembers(D):""}${bdAge(D)}${bdImpact(D,rl)}${bdStats(D)}<div class="bd-col">${bdFocus(D)}${bdAppr(D)}</div></div>
  <aside class="bd-right" aria-label="ปฏิทินและการแจ้งเตือน"><section class="bd-card bd-cal" style="--i:7" id="bd-cal" aria-label="ปฏิทินความเคลื่อนไหว">${bdCalHtml()}</section>${bdLatest(D)}${bdNotes(D,staff)}</aside></div>
  <h2 class="bd-more-h">รายละเอียดเพิ่มเติม</h2>`}
-async function dvRender(){let host=document.getElementById("dashv");if(!host)return;if(DV.page==="status")DV.page="projects";let page=DV.page;host.classList?.toggle("bd-on",!page&&BD.view==="bento");
+async function dvRender(){let host=document.getElementById("dashv");if(!host)return;if(DV.page==="status")DV.page="projects";let page=DV.page;host.classList?.toggle("bd-on",BD.view==="bento");bdGlass();if(host.dataset?.page!==String(page)&&host.classList){host.classList.add("bd-anim");clearTimeout(BD.animT);BD.animT=setTimeout(()=>host.classList.remove("bd-anim"),1400)}
  if(page!=="city")dvCityStop();if(DV.busy&&DV.renderPage===page){DV.again=!0;return}
  let id=DV.renderId=(DV.renderId||0)+1;DV.renderPage=page;DV.busy=!0;DV.again=!1;
  if(host.dataset.page!==String(page)){host.dataset.page=String(page);host.innerHTML=`<p class="dv-empty dv-loading" role="status">กำลังโหลดข้อมูล…</p>`}
@@ -4302,7 +4303,7 @@ function mDashRender(){let importable=new Set(mImportCandidates().map(mImportKey
 function mNavInject(){return;/* v15: Teams Monitor รวมอยู่ในแดชบอร์ดแล้ว */if(M.role==="sales"||M.role==="viewer"||document.getElementById("nav-teams"))return;let items=[...document.querySelectorAll(".sidebar .nav-item")],ref=items.find(x=>x.textContent.includes("ติดตาม Sales"))||items.pop();if(!ref)return;
  let n=document.createElement("button");n.id="nav-teams";n.type="button";n.className="nav-item";n.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg><span>Teams Monitor</span>';n.onclick=()=>mDash();ref.after(n)}
 /* แจ้งเตือนมุมขวาล่าง (ใช้กับงานอัตโนมัติ) */
-var M_VER="v16.82";
+var M_VER="v16.83";
 /* เติม Project Code อัตโนมัติเมื่อเปิดหน้าต่าง Service Request (ช่องว่างเท่านั้น, แก้ได้) */
 function mCodeAuto(){let el=[...document.querySelectorAll("input[name=code]")].find(x=>!x.closest("#dashv"));if(!el||el.dataset.auto)return;el.dataset.auto="1";mCodeDupWatch(el);mOnBehalfUI(el);if(el.value||!M.profile)return;
  let r;try{r=mNextCode(M.profile.email,M.profile.name)}catch(e){console.warn("[9D] code",e);return}
@@ -6601,5 +6602,82 @@ button.flw-box:focus-visible{outline:2px solid #8EA8FF;outline-offset:3px}
 .bd-segl{flex-wrap:wrap;gap:4px 12px}.bd-segl b{font-weight:600;color:var(--bd-ink)}
 .bd-pro{grid-template-columns:minmax(96px,.75fr) 1.6fr}
 .bd-hero{padding:26px 28px}
+</style>
+<style id="v1683">
+/* ===== v16.83 ธีมกระจก (Template จาก v16.82) ใช้ทุกหน้า · โทนสีเดิมของเว็บ: CI Blue #005CB9 / Cyan #00ADEF / Indigo #4B4FC2 · สีหลักตาม Admin › ธีม (--ws-accent) =====
+   เปิดเมื่อ body.ui-glass (ค่าเริ่มต้น) · ปุ่ม "มุมมองเดิม" ปิดทั้งชุด */
+body.ui-glass{--g-acc:var(--ws-accent,#005CB9);--g-ind:#4B4FC2;--g-cyan:#00ADEF;--g-ink:#141A26;--g-ink2:#4A5468;--g-mute:#7D89A0;--g-card:rgba(255,255,255,.74);--g-card2:rgba(255,255,255,.84);--g-line:rgba(255,255,255,.92);--g-tint:rgba(16,42,100,.06);
+ --g-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 14px 34px -16px rgba(16,42,100,.22);--g-shadow2:0 8px 22px -14px rgba(16,42,100,.25);--g-hero:radial-gradient(620px 260px at 92% -25%,rgba(0,173,239,.6),rgba(0,173,239,0) 65%),linear-gradient(135deg,var(--g-acc) 0%,#1D4FB2 52%,var(--g-ind) 100%)}
+/* พื้นหลังไล่สี + แถบบน/เมนูข้างแบบกระจก */
+body.ui-glass .main-content{background:radial-gradient(1100px 650px at 0% 0%,#D8E7FA 0%,rgba(216,231,250,0) 60%),radial-gradient(900px 620px at 100% 18%,#DAF2FC 0%,rgba(218,242,252,0) 60%),radial-gradient(900px 600px at 50% 100%,#E5E5F8 0%,rgba(229,229,248,0) 65%),#F4F6FA;background-attachment:fixed}
+body.ui-glass .topbar{background:rgba(255,255,255,.62)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.85)!important;box-shadow:0 6px 20px -18px rgba(16,42,100,.5)}
+body.ui-glass .sidebar{background:rgba(255,255,255,.86)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+body.ui-glass .sidebar .nav-item{border-radius:14px!important}
+body.ui-glass .sidebar .nav-item.active{background:linear-gradient(135deg,rgba(0,92,185,.13),rgba(75,79,194,.09))!important}
+body.ui-glass #dashv.bd-on{background:transparent;min-height:0}
+body.ui-glass #dashv.bd-on>*:not(.bd){max-width:1480px;margin-left:auto;margin-right:auto}
+/* หัวหน้า (Hero) ทุกหน้า */
+body.ui-glass :is(#dashv .dv-head,.main-content>.page-heading,.main-content .team-banner){background:var(--g-hero)!important;border:0!important;border-radius:24px!important;padding:24px 28px!important;box-shadow:0 18px 40px -20px rgba(0,60,160,.6)!important;color:#fff}
+body.ui-glass :is(#dashv .dv-head h1,.main-content>.page-heading h1){font-size:28px!important;line-height:1.2;letter-spacing:-.015em;font-weight:600}
+body.ui-glass :is(#dashv .dv-head,.page-heading,.team-banner) :is(button,.dv-btn,.dv-new,.dv-sb,a.dv-btn,.today,.ap-notes-btn){border-radius:999px!important}
+body.ui-glass :is(#dashv .dv-head .dv-new,.page-heading button.primary){background:#fff!important;color:var(--g-acc)!important;border-color:#fff!important;box-shadow:0 8px 20px -10px rgba(0,20,70,.55)!important}
+body.ui-glass #dashv .dv-head .dv-seg{background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.25)!important;border-radius:999px!important;padding:3px}
+body.ui-glass #dashv .dv-head .dv-seg button.on{background:#fff!important;color:var(--g-acc)!important}
+/* การ์ดกระจก ชั้นนอก (เบลอพื้นหลัง) */
+body.ui-glass :is(#dashv .dv-sec,#dashv>.dv-card,#dashv .wf-card,#dashv .dv-filterbox,#dashv .dv-ovfold:not(.dv-chfold),#dashv .dv-pregw,#dashv .bo-content>section,.main-content>.panel,.main-content>section.panel,.main-content .sync-overview,.main-content .microsoft-connect-panel,.main-content .settings-profile,.main-content .permissions-summary,.main-content .ws-settings,.main-content .integration-hero,.main-content .config-panel,.main-content .readiness-panel){background:var(--g-card)!important;border:1px solid var(--g-line)!important;border-radius:24px!important;box-shadow:var(--g-shadow)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+/* การ์ดชั้นใน */
+body.ui-glass :is(#dashv .dv-sec .dv-card,#dashv .dv-ovfold .dv-card,#dashv .dv-kpi,#dashv .dv-mini,#dashv .dv-tt,#dashv .dv-req,#dashv .dv-plist>li,.main-content .approval-card,.main-content .engineer-card,.main-content .integration-card,.main-content .followup-summary>*,.main-content .followup-row,.main-content .account-settings-row){background:var(--g-card2)!important;border:1px solid var(--g-line)!important;border-radius:18px!important;box-shadow:var(--g-shadow2)!important}
+body.ui-glass :is(#dashv .dv-kpi,#dashv .dv-mini,#dashv .dv-tt,.main-content .approval-card,.main-content .engineer-card,.main-content .integration-card){transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s}
+body.ui-glass :is(#dashv .dv-kpi,#dashv .dv-mini,#dashv .dv-tt,.main-content .approval-card,.main-content .engineer-card,.main-content .integration-card):hover{transform:translateY(-2px);box-shadow:0 16px 30px -16px rgba(16,42,100,.32)!important}
+/* ปุ่ม · ตัวเลือก · ช่องค้นหา แบบเม็ดยา */
+body.ui-glass :is(#dashv,.main-content) :is(.dv-btn,.dv-new,.dv-sb,.dv-save,.qt-view,.qt-row-action,button.primary,button.secondary,.ap-notes-btn,.text-button){border-radius:999px!important}
+body.ui-glass :is(#dashv,.main-content) :is(.dv-seg,.dataset-switch,.settings-tabs){border-radius:999px!important;background:rgba(255,255,255,.7)!important;border:1px solid #fff!important;padding:3px;box-shadow:var(--g-shadow2)}
+body.ui-glass :is(#dashv,.main-content) :is(.dv-seg,.dataset-switch,.settings-tabs)>:is(button,a){border-radius:999px!important}
+body.ui-glass #dashv:not(.x) .dv-seg button.on{background:var(--g-acc)!important;color:#fff!important}
+body.ui-glass :is(#dashv,.main-content) :is(.dv-search,input[type=search],.dv-fbar input[type=text]){border-radius:999px!important}
+body.ui-glass :is(#dashv,.main-content) :is(select,textarea,input[type=text],input[type=date],input[type=number],input[type=email]){border-radius:12px}
+/* ตาราง */
+body.ui-glass :is(#dashv .dv-pregw,.main-content .table-scroll){border-radius:20px!important;overflow:hidden}
+body.ui-glass :is(#dashv .dv-pregt,.main-content .projects-table,.main-content .sync-table) thead th{background:rgba(0,92,185,.06)!important}
+/* หน้าแรก Bento → โทนน้ำเงินเดิม */
+body.ui-glass #dashv.bd-on{--bd-ink:#141A26;--bd-ink2:#4A5468;--bd-mute:#7D89A0;--bd-deep:var(--g-acc);--bd-deep2:var(--g-ind);--bd-mint:var(--g-acc);--bd-mint2:#DCEBFB;--bd-peach:#00ADEF;--bd-peach2:#D6F1FC}
+body.ui-glass .bd-card{box-shadow:var(--g-shadow)}
+body.ui-glass .bd-card:hover{box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 22px 42px -18px rgba(16,42,100,.3)}
+body.ui-glass .bd-hero{background:var(--g-hero)}
+body.ui-glass .bd-hero h1 em{color:#9BE6FF}
+body.ui-glass .bd-eye{color:rgba(255,255,255,.62)}
+body.ui-glass .bd-hsub{color:rgba(255,255,255,.82)}
+body.ui-glass .bd-peach{background:#fff;color:var(--g-acc);box-shadow:0 10px 22px -10px rgba(0,20,70,.6)}
+body.ui-glass .bd-ghost{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff}
+body.ui-glass .bd-online{background:rgba(255,255,255,.14)}
+body.ui-glass .bd-online i{background:#9BE6FF;box-shadow:0 0 0 3px rgba(155,230,255,.25)}
+body.ui-glass .bd-av.ring{box-shadow:0 0 0 2.5px #2C5BC0}
+body.ui-glass .bd-more{background:rgba(255,255,255,.18)}
+body.ui-glass .bd-dark{background:var(--g-hero)}
+body.ui-glass :is(.bd-segs .bd-s1,.bd-segl .bd-s1 i){background:var(--g-acc)}
+body.ui-glass :is(.bd-segs .bd-s2,.bd-segl .bd-s2 i){background:#00ADEF}
+body.ui-glass :is(.bd-segs .bd-s3,.bd-segl .bd-s3 i){background:#E0A23A}
+body.ui-glass .bd-segl>span{background:none!important}
+.bd-segl>span{background:none!important}
+body.ui-glass .bd-v1 .bd-vt i{background:#CFE2F8}
+body.ui-glass .bd-v2 .bd-vt i{background:linear-gradient(180deg,#00ADEF,var(--g-acc))}
+body.ui-glass .bd-v3 .bd-vt i{background:#BFE3CB}
+body.ui-glass :is(.bd-vt,.bd-load,.bd-ticks i:not(.on),.bd-tiles button,.bd-tog,.bd-calsum span:not(.none)){background-color:var(--g-tint)}
+body.ui-glass .bd-ticks i.on{background:linear-gradient(180deg,#00ADEF,var(--g-acc))}
+body.ui-glass .bd-ic{border-color:rgba(16,42,100,.12)}
+body.ui-glass .bd-ntab{border-bottom-color:rgba(16,42,100,.08)}
+body.ui-glass .bd-dot{background:radial-gradient(circle,#00ADEF 30%,#DCEBFB 32%)}
+body.ui-glass .bd-week button.on .bd-dots i{background:#9BE6FF}
+body.ui-glass .bd-pro-l{background:linear-gradient(160deg,#DCEBFB,#D6F1FC)}
+body.ui-glass .bd-calsum .k-sent{background:#D6F1FC}
+body.ui-glass .bd-calsum :is(.k-won,.k-ok){background:#DDF1E3}
+body.ui-glass .main-content .approval-card{margin:0 12px 10px}
+body.ui-glass .bd-th em{background:rgba(16,30,70,.85)}
+body.ui-glass .bd-th{background:linear-gradient(150deg,#F4F7FC,#E3EBF7)}
+/* ขยับเข้าเมื่อเปลี่ยนหน้า */
+body.ui-glass #dashv.bd-anim>:is(.dv-head,.dv-sec,.dv-kpis,.dv-card,.dv-fbar,.dv-pregw,section,div){animation:bdIn .5s cubic-bezier(.2,.8,.2,1) both}
+body.ui-glass #dashv.bd-anim>:nth-child(2){animation-delay:50ms}body.ui-glass #dashv.bd-anim>:nth-child(3){animation-delay:100ms}body.ui-glass #dashv.bd-anim>:nth-child(n+4){animation-delay:150ms}
+@media (prefers-reduced-motion:reduce){body.ui-glass #dashv.bd-anim>*{animation:none!important}body.ui-glass :is(#dashv .dv-kpi,#dashv .dv-mini,.main-content .approval-card,.main-content .engineer-card):hover{transform:none}}
+@media (max-width:760px){body.ui-glass .main-content{background-attachment:scroll}body.ui-glass :is(#dashv .dv-head,.main-content>.page-heading){border-radius:20px!important;padding:18px!important}body.ui-glass :is(#dashv .dv-head h1,.main-content>.page-heading h1){font-size:22px!important}}
 </style>
 </body></html>
