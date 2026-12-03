@@ -1904,8 +1904,8 @@ function bdData(st,keys,staff){let me=String(M.profile?.email||"").toLowerCase()
  return{eng,acc,S,act,sent,closed,avg,bk,nNew,nSent,nWon,apIn,apDone,byEng,pend,td,over,zE,ev,nts,latest,ments}}
 function bdHero(D,ctrl,staff){let first=String(M.profile?.name||"").split(/\s+/)[0]||"",sales=new Set(D.S.map(p=>p.accountId)).size;
  return`<section class="bd-card bd-hero" style="--i:0" aria-labelledby="bd-h1"><div class="bd-hero-l"><p class="bd-eye">INTEGRATED OPERATIONS · ${mEsc(dvTH2(dvToday()))}</p>
-  <h1 id="bd-h1">งานเดินไว เมื่อทำ <em>ด้วยกัน</em></h1>
-  <p class="bd-hsub">${first?"สวัสดีคุณ "+mEsc(first)+" · ":""}${D.eng?`วันนี้มีงานรอทีม Engineer <b>${dvNum(D.td.wait.length)}</b> งาน · ค้างเกินกำหนด <b>${dvNum(D.td.over.length)}</b> งาน`:`งานของคุณรอเซลส์ <b>${dvNum(D.td.wait.length)}</b> งาน · ค้างเกินกำหนด <b>${dvNum(D.td.over.length)}</b> งาน`}</p>
+  <h1 id="bd-h1">${first?"สวัสดีคุณ "+mEsc(first):"ภาพรวมงานวันนี้"}</h1>
+  <p class="bd-hsub">${D.eng?`วันนี้มีงานรอทีม Engineer <b>${dvNum(D.td.wait.length)}</b> งาน · ค้างเกินกำหนด <b>${dvNum(D.td.over.length)}</b> งาน`:`งานของคุณรอเซลส์ <b>${dvNum(D.td.wait.length)}</b> งาน · ค้างเกินกำหนด <b>${dvNum(D.td.over.length)}</b> งาน`}</p>
   <div class="bd-hact"><button type="button" class="bd-peach" onclick="dvNew()">${BD_IC.plus} ส่ง Service Request</button><button type="button" class="bd-ghost" onclick="bdView('classic')">มุมมองเดิม</button></div></div>
  <div class="bd-hero-r"><div class="bd-stack" aria-label="ทีม Engineer ${Hd.length} คน">${staff&&sales?`<span class="bd-more">+${sales}</span>`:""}${Hd.map(n=>bdAv(dvTitle(n),"ring")).join("")}</div>
   <p class="bd-online"><i></i>${Hd.length} Engineer${staff?" · "+dvNum(sales)+" เซลส์":""}</p>${ctrl}</div></section>`}
@@ -4315,7 +4315,7 @@ function mDashRender(){let importable=new Set(mImportCandidates().map(mImportKey
 function mNavInject(){return;/* v15: Teams Monitor รวมอยู่ในแดชบอร์ดแล้ว */if(M.role==="sales"||M.role==="viewer"||document.getElementById("nav-teams"))return;let items=[...document.querySelectorAll(".sidebar .nav-item")],ref=items.find(x=>x.textContent.includes("ติดตาม Sales"))||items.pop();if(!ref)return;
  let n=document.createElement("button");n.id="nav-teams";n.type="button";n.className="nav-item";n.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg><span>Teams Monitor</span>';n.onclick=()=>mDash();ref.after(n)}
 /* แจ้งเตือนมุมขวาล่าง (ใช้กับงานอัตโนมัติ) */
-var M_VER="v16.87";
+var M_VER="v16.88";
 /* เติม Project Code อัตโนมัติเมื่อเปิดหน้าต่าง Service Request (ช่องว่างเท่านั้น, แก้ได้) */
 function mCodeAuto(){let el=[...document.querySelectorAll("input[name=code]")].find(x=>!x.closest("#dashv"));if(!el||el.dataset.auto)return;el.dataset.auto="1";mCodeDupWatch(el);mOnBehalfUI(el);if(el.value||!M.profile)return;
  let r;try{r=mNextCode(M.profile.email,M.profile.name)}catch(e){console.warn("[9D] code",e);return}
