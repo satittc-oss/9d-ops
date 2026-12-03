@@ -3636,7 +3636,7 @@ window.dvMini=k=>{let html=String(DV.mini?.[k]||"").replace(/<details(?![^>]*\so
  let d=document.createElement("dialog");d.className="dv-dlg dv-minidlg";d.innerHTML=`<div class="dv-dhead"><h2>${mEsc(t)}</h2><button type="button" class="dv-xbtn" aria-label="ปิด">✕</button></div><div class="dv-minibody">${html}</div>`;
  document.body.appendChild(d);d.querySelector(".dv-xbtn").onclick=()=>d.close();d.addEventListener("close",()=>d.remove());d.addEventListener("click",e=>{if(e.target===d)d.close()});d.showModal()};
 /* บอร์ดบนมือถือ: เลือกดูทีละคอลัมน์ (ไม่ต้องเลื่อนจอไปด้านข้าง) */
-window.dvBCol=k=>{DV.bcol=k;document.querySelectorAll("#dashv .dv-bchips button").forEach(b=>{let on=b.dataset.bc===k;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);if(on)try{b.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})}catch(e){}});document.querySelectorAll("#dashv .dv-bcol").forEach(c=>c.classList.toggle("sel",c.dataset.col===k));let c=document.querySelector("#dashv .dv-bchips");if(c&&c.getBoundingClientRect().top<0)c.scrollIntoView({block:"start",behavior:"smooth"})};
+window.dvBCol=k=>{DV.bcol=k;document.querySelectorAll("#dashv .dv-bchips button").forEach(b=>{let on=b.dataset.bc===k;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);if(on)try{b.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})}catch(e){}});document.querySelectorAll("#dashv .dv-bcol").forEach(c=>c.classList.toggle("sel",c.dataset.col===k));/* v16.93 จอใหญ่: เลื่อนบอร์ดไปที่คอลัมน์นั้น */if((typeof innerWidth==="number"?innerWidth:0)>760){let col=document.querySelector('#dashv .dv-bcol[data-col="'+k+'"]'),bd=col?.closest(".dv-board");if(col&&bd)try{bd.scrollTo({left:col.offsetLeft-bd.offsetLeft-4,behavior:"smooth"})}catch(e){}}let c=document.querySelector("#dashv .dv-bchips");if(c&&c.getBoundingClientRect().top<0)c.scrollIntoView({block:"start",behavior:"smooth"})};
 /* ===== v16.65 ชุดคำและไอคอนกลาง: ฟังก์ชันเดียวกัน = คำเดียวกัน + ไอคอนเดียวกัน ทุกหน้า =====
    ชื่อหน้า (เมนู / หัวข้อหน้า / breadcrumb / แถบล่างมือถือ) มาจาก WS_MENU ที่เดียวผ่าน dvLbl() */
 var dvLbl=k=>((typeof WS_MENU!=="undefined"?WS_MENU:[]).find(x=>x[0]===k)||[])[1]||({projects:"โครงการทั้งหมด"})[k]||({workflow:"ตั้งค่า Workflow",admin:"ศูนย์ผู้ดูแล",menu:"เมนู"})[k]||k;
@@ -4385,7 +4385,7 @@ function mDashRender(){let importable=new Set(mImportCandidates().map(mImportKey
 function mNavInject(){return;/* v15: Teams Monitor รวมอยู่ในแดชบอร์ดแล้ว */if(M.role==="sales"||M.role==="viewer"||document.getElementById("nav-teams"))return;let items=[...document.querySelectorAll(".sidebar .nav-item")],ref=items.find(x=>x.textContent.includes("ติดตาม Sales"))||items.pop();if(!ref)return;
  let n=document.createElement("button");n.id="nav-teams";n.type="button";n.className="nav-item";n.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg><span>Teams Monitor</span>';n.onclick=()=>mDash();ref.after(n)}
 /* แจ้งเตือนมุมขวาล่าง (ใช้กับงานอัตโนมัติ) */
-var M_VER="v16.92";
+var M_VER="v16.93";
 /* เติม Project Code อัตโนมัติเมื่อเปิดหน้าต่าง Service Request (ช่องว่างเท่านั้น, แก้ได้) */
 function mCodeAuto(){let el=[...document.querySelectorAll("input[name=code]")].find(x=>!x.closest("#dashv"));if(!el||el.dataset.auto)return;el.dataset.auto="1";mCodeDupWatch(el);mOnBehalfUI(el);if(el.value||!M.profile)return;
  let r;try{r=mNextCode(M.profile.email,M.profile.name)}catch(e){console.warn("[9D] code",e);return}
@@ -6991,8 +6991,24 @@ body.ly-edit #dashv{padding-bottom:120px}
 <style id="v1692">
 /* ===== v16.92 บอร์ดแบบกะทัดรัด (ธีมใหม่) — คอลัมน์ขึ้นแถวใหม่แทนเลื่อนข้าง · การ์ด 3 บรรทัด · ปุ่มจัดการโผล่เมื่อชี้/โฟกัส ===== */
 @media (min-width:761px){
- body.ui-glass #dashv .dv-board{display:grid!important;grid-auto-flow:row!important;grid-template-columns:repeat(auto-fill,minmax(205px,1fr))!important;grid-auto-columns:auto!important;gap:12px;overflow:visible!important;scroll-snap-type:none!important;align-items:start}
- body.ui-glass #dashv .dv-bchips{display:none}
+ /* v16.93 ทุกขั้นตอนอยู่แถวเดียว (ไม่ตกแถว) · คอลัมน์ ~190px เลื่อนข้างได้ · คอลัมน์ว่างหดเป็นแถบแคบ · แถบชื่อขั้นตอนด้านบนกดเพื่อกระโดดไปคอลัมน์ */
+ body.ui-glass #dashv .dv-board{display:flex!important;flex-wrap:nowrap!important;gap:10px;overflow-x:auto!important;overflow-y:hidden;align-items:flex-start;scroll-snap-type:x proximity!important;padding:2px 2px 14px;scrollbar-width:thin;scrollbar-color:rgba(16,42,100,.25) transparent}
+ body.ui-glass #dashv .dv-board::-webkit-scrollbar{height:8px}body.ui-glass #dashv .dv-board::-webkit-scrollbar-thumb{background:rgba(16,42,100,.22);border-radius:99px}
+ body.ui-glass #dashv .dv-bcol{flex:1 0 188px;max-width:300px;min-width:0;scroll-snap-align:start}
+ body.ui-glass #dashv .dv-bcol.empty{flex:0 0 50px;padding:10px 4px}
+ body.ui-glass #dashv .dv-bcol.empty h4{flex-direction:column;align-items:center;gap:8px;margin:0}
+ body.ui-glass #dashv .dv-bcol.empty h4 span{writing-mode:vertical-rl;display:block;-webkit-line-clamp:unset;max-height:240px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body.ui-glass #dashv .dv-bcol.empty>small{display:none}
+ body.ui-glass #dashv .dv-bcol.empty ul{min-height:140px}
+ body.ui-glass #dashv .dv-bchips{display:flex;position:static;background:transparent;padding:0 0 8px;margin:0 0 4px;flex-wrap:wrap}
+ body.ui-glass #dashv .dv-bchips{gap:6px}
+ body.ui-glass #dashv .dv-bchips button{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 11px;border-radius:999px;border:1px solid rgba(16,42,100,.1);background:rgba(255,255,255,.8);font:inherit;font-size:12px;font-weight:500;color:#24324D;cursor:pointer}
+ body.ui-glass #dashv .dv-bchips button:hover{background:#fff;border-color:var(--c)}
+ body.ui-glass #dashv .dv-bchips button i{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+ body.ui-glass #dashv .dv-bchips button em{font-style:normal;color:#7D89A0;font-weight:600}
+ body.ui-glass #dashv .dv-bchips button b{background:#C2410C;color:#fff;border-radius:999px;font-size:10.5px;padding:0 6px;line-height:17px}
+ body.ui-glass #dashv .dv-bchips button.on{background:#fff;border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c);color:#141A26}
+ body.ui-glass #dashv .dv-bcol.sel{box-shadow:0 0 0 2px var(--c),0 8px 20px -16px rgba(16,42,100,.35)}
 }
 body.ui-glass #dashv .dv-bcol{padding:10px 8px 8px;border-radius:calc(var(--g-r)*.6);background:rgba(255,255,255,.62);border-top:3px solid var(--c,#005CB9);box-shadow:0 8px 20px -16px rgba(16,42,100,.35)}
 body.ui-glass #dashv .dv-bcol h4{margin:0 4px;font-size:12.5px;line-height:1.35;align-items:flex-start}
