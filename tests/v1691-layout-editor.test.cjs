@@ -1,0 +1,13 @@
+const test=require('node:test'),assert=require('node:assert');const fs=require('fs');
+const html=fs.readFileSync(__dirname+'/../index.html','utf8');
+const PvErr=class extends Error{constructor(m,c){super(m);this.code=c}};
+function ui(){const seg=html.slice(html.indexOf('function wsValidateUi('),html.indexOf('function wsUi('));const def=html.slice(html.indexOf('function wsDefaultUi('),html.indexOf('\n',html.indexOf('function wsDefaultUi(')));
+ const g={PvErr,WS_UI_VERSION:3,WS_THEMES:{nine:1},WS_MENU:[['home','ภาพรวม']],WS_ROLES:['admin','engineer','sales','viewer'],WS_ACTIONS:[],wsDefaultStatus:()=>({}),wsValidateStatus:()=>({}),wsText:(x)=>x,wsSafeUrl:x=>x,wsRoles:a=>a,TextEncoder};
+ return new Function(...Object.keys(g),def+seg+';return{wsValidateUi,wsDefaultUi}')(...Object.values(g))}
+test('กล่องตัวกรองใหญ่ถูกเอาออก เหลือป้ายตัวกรองที่ใช้อยู่พร้อมปุ่ม ×',()=>{assert.match(html,/\$\{dvStatusChips\(all,ps\)\}<details class="dv-ovfold"/);assert.ok(!html.includes('${dvStatusPeopleBar(all,ps)}'));assert.match(html,/class="dv-fchip" onclick="\$\{f\}" aria-label="ล้างตัวกรอง/)});
+test('กดชื่อ Engineer หน้าภาพรวม → หน้าโครงการกรองคนนั้น',()=>{assert.match(html,/onclick="bdEngGo\(\$\{i\}\)"/);assert.match(html,/window\.bdEngGo=i=>\{let n=Hd\[i\];if\(!n\)return;DV\.se="eng:"\+dvStatusPersonKey\(n\)/)});
+test('ตั้งค่ารับ layout และ theme.radius ที่ถูกต้อง และปฏิเสธค่าผิด',()=>{const {wsValidateUi,wsDefaultUi}=ui(),d=wsDefaultUi();
+ const ok=wsValidateUi({...d,theme:{...d.theme,radius:12},layout:{projects:{order:['head','list','summary'],hidden:['minis','minis']}}});assert.equal(ok.theme.radius,12);assert.deepEqual(ok.layout.projects,{order:['head','list','summary'],hidden:['minis']});
+ assert.throws(()=>wsValidateUi({...d,theme:{...d.theme,radius:99}}));assert.throws(()=>wsValidateUi({...d,layout:{evil:{order:[]}}}));assert.throws(()=>wsValidateUi({...d,layout:{home:{order:['<script>']}}}));assert.equal(wsDefaultUi().theme.radius,24)});
+test('โหมดจัดหน้า: เฉพาะ Admin · ย้าย/ซ่อน/มุม · บันทึกผ่าน wsPublish · ไม่วาดทับระหว่างจัด',()=>{assert.match(html,/function lyBtn\(host,pg\)\{[^}]*mWorkspaceAdmin\(\)/);assert.match(html,/await wsPublish\(ui,s\?\.sidebarOrder,wsFingerprint\(s\)\)/);assert.match(html,/function dvEditing\(\)\{return \(typeof document!=="undefined"&&document\.body\?\.classList\?\.contains\("ly-edit"\)\)/);assert.match(html,/body:not\(\.ly-edit\) \.ly-hid\{display:none!important\}/);assert.match(html,/'--g-r':\(Number\(t\.radius\)\|\|24\)\+'px'/)});
+test('กรอบสำคัญซ่อนไม่ได้ (หัวหน้า / ปุ่มมุมมอง / รายการโครงการ)',()=>{assert.match(html,/\["head","หัวหน้า",".dv-head",1\],\["views","ปุ่มมุมมอง",".dv-pviews",1\]/);assert.match(html,/\["list","รายการโครงการ",\[".dv-fbar",".dv-qnote","#dv-sresults"\],1\]/)});

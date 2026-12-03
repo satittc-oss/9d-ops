@@ -144,3 +144,9 @@
 - CSS ทั้งหมดอยู่ใน `<style id="v1683">` และขึ้นต้นด้วย `body.ui-glass` — หน้าใหม่ที่ใช้ .dv-head/.dv-sec/.dv-card/.dv-kpi จะได้ธีมเอง · หน้าเดิมของแอปจับด้วย .page-heading/.panel/.approval-card/.engineer-card/.integration-card
 - สีห้ามฮาร์ดโค้ดเขียว — ใช้ --g-acc (ตาม --ws-accent) / --g-ind / #00ADEF
 
+### v16.91 — จัดหน้า (LY)
+- `LY_PAGES` กำหนดกรอบต่อหน้า: [คีย์, ชื่อ, ตัวเลือก (selector / regex หัวข้อ / รายการ selector = กลุ่ม), 1 = ซ่อนไม่ได้] แยกกลุ่มตาม container (null = #dashv)
+- `lyApply(host)` ถูกเรียกใน setter innerHTML ของ #dashv (dvKeepScroll) และท้าย dvStatusPage — เรียงกรอบตาม `uiConfig.layout[page].order` (ใช้ comment marker สลับตำแหน่ง ไม่วาดใหม่) และใส่คลาส `.ly-hid`
+- ค่าถูกตรวจใน wsValidateUi (layout: home/projects เท่านั้น, คีย์ ^[a-z0-9-]{1,24}$, ≤30) · theme.radius 4–32 → CSS var `--g-r`
+- เพิ่มกรอบใหม่ในหน้าเหล่านี้: เพิ่มรายการใน LY_PAGES ไม่เช่นนั้นกรอบจะอยู่ตำแหน่งเดิมและซ่อนไม่ได้
+
