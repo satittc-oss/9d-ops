@@ -1567,7 +1567,7 @@ async function mReqFilesAuto(){if(!["admin","engineer"].includes(M.role)||M.rfBu
    1) Teams Channel เป็นหลัก: ความเคลื่อนไหวรายวัน, Engineer ร่วมตอบ, Channel ที่รอ Engineer ตอบ
    2) คำขอจากเซลส์ (All Projects List) ใช้เพื่อพิจารณาอนุมัติ: งานประเภทไหน แบรนด์ไหน ใครส่ง + กล่องรออนุมัติ
    ไม่แสดงสถานะงานจาก SharePoint (ดำเนินการ/รอข้อมูล/เกินกำหนด ฯลฯ) อีกต่อไป ===== */
-var DV={page:null,ss:"",stv:(()=>{try{return localStorage.getItem("9d-sv")||"list"}catch(e){return"list"}})(),sf:"active",lf:"open",q:"",lq:"",days:30,custom:null,showCustom:!1,st:null,stAt:0,busy:!1,sig:"",tm:0};
+var DV={page:null,ss:"",stv:(()=>{try{return localStorage.getItem("9d-sv")||"compact"}catch(e){return"compact"}})(),sf:"active",lf:"open",q:"",lq:"",days:30,custom:null,showCustom:!1,st:null,stAt:0,busy:!1,sig:"",tm:0};
 /* ลายเซ็นข้อมูล — วาดใหม่เฉพาะเมื่อข้อมูลเปลี่ยนจริง (ไม่ใช่ทุกครั้งที่โหลดซ้ำ) */
 /* v16.36 เปรียบเทียบค่าจริงแทนความยาว และไม่แปลงประวัติกิจกรรมทั้งชุดทุก 3 วินาที */
 var dvSig=()=>{let it=M.cache?.items||[],tr=M.cache?.track||{};
@@ -2420,7 +2420,7 @@ function dvRegistryResults(){let model=DV.registry,host=document.querySelector("
  dvQNote(DV.pq,rows.length)}
 window.dvProjectSearch=v=>{DV.pq=v;DV.plim=200;dvRegistryResults()};
 window.dvStatusSearch=v=>{DV.q=v;DV.slim=40;DV.statusPaint?.()};
-window.dvOvT=o=>{DV.ovOpen=!!o};window.dvSMore=()=>{DV.slim=(DV.slim||40)+40;DV.statusPaint?.()};
+window.dvOvT=o=>{DV.ovOpen=!!o};window.dvSMore=()=>{DV.slim=(DV.slim||(DV.stv==="compact"?100:40))+(DV.stv==="compact"?100:40);DV.statusPaint?.()};
 /* v16.58 ไอคอนแอ็กชันในทะเบียน: โลโก้แบรนด์แอป (Teams/SharePoint/Outlook) + ไอคอน SVG สำหรับคำสั่งอื่น — ชี้เมาส์ขึ้นรายละเอียด (title) */
 var dvRIco={
  teams:'<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#5059C9"/><circle cx="16.3" cy="8" r="2.1" fill="#fff" opacity=".9"/><rect x="13.4" y="10.3" width="6" height="6.2" rx="1.6" fill="#fff" opacity=".9"/><circle cx="9" cy="8.2" r="2.6" fill="#fff"/><path d="M4.4 16.4c0-2.4 2-3.8 4.6-3.8s4.6 1.4 4.6 3.8z" fill="#fff"/></svg>',
@@ -3108,6 +3108,16 @@ async function dvStatusPage(host,id){let st=await dvState();if(!dvRenderCurrent(
    <div class="dv-pst">${dvPChip(x.s)}${x.s==="active"?dvStepField(subView(x.sb)):""}${dvRevB(x.p)}${dvHoldChip(x.sb)}${x.sb?.over&&["C","S"].includes(SUBST[x.sb.sub]?.z)&&M.role!=="viewer"&&(eng||x.p.accountId==="acc-"+me)?`<button type="button" class="dv-link dv-holdq" onclick="dvHold('${mEsc(x.p.id)}')" title="ลูกค้ายังไม่ตอบ / โครงการเลื่อน? พักงานไว้แล้วตั้งวันตาม">พักงานไว้?</button>`:""}<small>${x.p.pstat?.at?"ตั้งแต่ "+dvTH2(dvDay(Date.parse(x.p.pstat.at)))+" · "+d+" วัน"+(x.p.pstat.by?" · "+mEsc(x.p.pstat.by)+(x.p.pstat.via==="teams"?" (Teams)":""):""):"อนุมัติเมื่อ "+dvTH2(dvDay(Date.parse(x.p.createdAt||0)))}</small>${x.s==="delivered"&&d>=60?`<small class="dv-warn">${dvIcon.warn} รอลูกค้าเกิน 60 วัน</small>`:""}</div>
    <div class="dv-pch">${pnlChan(x.p).channelId?`<button type="button" class="ui-act dv-pchat" onclick="dvPanel('${mEsc(x.p.id)}','chat')">${uiA("chat")}${dvUnreadDot(x.p)}</button>`:""}${r?`<a class="ui-act" href="${mEsc(r.url||x.p.channelUrl||"#")}" target="_blank" rel="noreferrer">${uiA("teams")}</a><small>${r.last?"ล่าสุด "+dvAgo(r.last)+"ที่แล้ว":"ยังไม่มีข้อความ"}</small>`:x.p.channelUrl?`<a class="ui-act" href="${mEsc(x.p.channelUrl)}" target="_blank" rel="noreferrer">${uiA("teams")}</a>`:x.p.listApproval==="approved"?`<small class="dv-nochan" data-nochan="${mEsc(x.p.id)}">ยังไม่มี Channel</small>`:`<small>ยังไม่มี Channel</small>`}${mailB(x)}</div>
    <div class="dv-pact">${acts(x)}</div><i class="dv-pgo" aria-hidden="true"></i></li>`};
+ /* v16.90 มุมมองแบบย่อ: 1 งาน = 1 แถว (โค้ด · ชื่องาน/ลูกค้า/เซลส์/Engineer · ขั้นตอน+วัน · Teams ล่าสุด · จัดการ) — กดที่แถวเพื่อเปิดรายละเอียด */
+ let crow=x=>{let r=tsr(x.p),sb=x.s==="active"?x.sb:null,own=x.p.accountId==="acc-"+me,nm=x.p.name&&x.p.name!==x.p.code?x.p.name:(x.p.client||""),cl=x.p.client&&x.p.client!=="—"&&x.p.client!==nm?x.p.client:"",sal=acc[x.p.accountId]?.name||"",ne=x.engineer.key==="none",
+  q=[x.p.code,x.p.name,x.p.client,sal,ne?"":x.engineer.label].join(" ").toLowerCase(),u=r?.url||x.p.channelUrl,
+  st=sb?`<span class="cr-step" style="--c:${STEPCOL[sb.sub]||"#2B5FB4"}" title="${mEsc(card(sb.sub).label+(card(sb.sub).who?" · งานอยู่ที่ "+card(sb.sub).who:""))}"><i aria-hidden="true"></i>${mEsc(card(sb.sub).label)}</span><small class="cr-d${sb.over?" over":""}">${sb.over?dvIcon.warn:""}${sb.days} วัน</small>${sb.held?`<small class="cr-hold">${HOLD_IC} พัก</small>`:""}`:dvPChip(x.s);
+  return`<li class="dv-crow${sb?.over?" over":""}" data-q="${mEsc(q)}" data-open="${mEsc(x.p.id)}"><button type="button" class="dv-popen cr-code" onclick="dvPanel('${mEsc(x.p.id)}')" title="เปิดรายละเอียดและคุยในทีม"><span class="dv-code">${mEsc(x.p.code)}</span>${dvUnreadDot(x.p)}</button>
+   <div class="cr-main"><b title="${mEsc(nm)}">${mEsc(nm)||"&nbsp;"}</b>${dvRevB(x.p)}<small>${cl?mEsc(cl)+" · ":""}${mEsc(sal)} · <span class="${ne?"cr-noeng":""}">${ne?"ยังไม่มี Engineer":mEsc(x.engineer.label)}</span></small></div>
+   <div class="cr-st">${st}</div>
+   <small class="cr-t" title="ข้อความล่าสุดใน Teams">${r?.last?dvAgo(r.last)+"ที่แล้ว":u?"ยังไม่มีข้อความ":"ยังไม่มี Channel"}</small>
+   <div class="cr-act">${pnlChan(x.p).channelId?`<button type="button" class="ui-act dv-pchat" onclick="dvPanel('${mEsc(x.p.id)}','chat')" title="คุยในทีม" aria-label="คุยในทีม ${mEsc(x.p.code)}"><span class="ui-ic">${UI_IC.chat}</span>${dvUnreadDot(x.p)}</button>`:""}${u?`<a class="ui-act" href="${mEsc(u)}" target="_blank" rel="noreferrer" title="เปิดใน Teams" aria-label="เปิด ${mEsc(x.p.code)} ใน Teams"><span class="ui-ic">${dvRIco.teams}</span></a>`:""}${x.s==="pending"&&(eng||own)?`<button type="button" class="dv-sb" onclick="dvCancelReq('${mEsc(x.p.id)}')">ยกเลิกคำขอ</button>`:x.s==="rejected"&&eng?`<button type="button" class="dv-sb" onclick="dvReopen('${mEsc(x.p.id)}')">กลับไปรอพิจารณา</button>`:x.s==="pending"||x.s==="rejected"?"":subSel(x)}${eng&&x.s==="active"&&x.sb?.sub!=="sent"?btn(x,"delivered",dvIcon.ok+'<span class="sr">ส่งงานแล้ว</span>',"pri cr-done").replace("<button ",'<button title="ส่งงานแล้ว" '):eng&&x.s==="active"?'<span class="cr-sp" aria-hidden="true"></span>':""}</div></li>`};
+ let chead=`<li class="cr-h" aria-hidden="true"><span>โค้ด</span><span>งาน · ลูกค้า · เซลส์ · Engineer</span><span>ขั้นตอน · อยู่มา</span><span>Teams ล่าสุด</span><span></span></li>`;
  /* v16.17 มุมมองบอร์ด: คอลัมน์ตามขั้นตอน (งานอยู่ในมือใคร) */
  let bkey=x=>x.s==="active"?(x.sb?.sub||"recv"):["won","lost","cancelled"].includes(x.s)?"closed":x.s;
  let bcard=x=>{let sb=x.s==="active"?x.sb:null,r=tsr(x.p),own=x.p.accountId==="acc-"+me,u=r?.url||x.p.channelUrl,q=[x.p.code,x.p.name,x.p.client,acc[x.p.accountId]?.name].join(" ").toLowerCase();
@@ -3136,12 +3146,13 @@ async function dvStatusPage(host,id){let st=await dvState();if(!dvRenderCurrent(
    <label class="dv-search"><span class="sr">ค้นหา</span><input type="search" enterkeyhint="search" data-qk="q" placeholder="ค้นหาโค้ด / ชื่องาน / ลูกค้า / เซลส์ / Engineer" value="${mEsc(DV.q)}" oninput="dvStatusSearch(this.value)" onkeydown="dvQKey(event,this)"></label></div><p class="dv-qnote" aria-live="polite" hidden></p>
   <div id="dv-sresults"></div>`;
  DV.statusPaint=()=>{if(!["projects","status"].includes(DV.page)||DV.stv==="table")return;ps=dvMatchProjects(baseps,DV.q);subs=ps.filter(x=>x.s==="active").map(x=>x.sb);wOther=subs.filter(b=>b&&b.m.who!=="เรา").length;wOver=subs.filter(b=>b&&b.over).length;closed=ps.filter(x=>["won","lost","cancelled"].includes(x.s));stale=ps.filter(x=>x.s==="delivered"&&days([since(x),tsr(x.p)?.last].filter(Boolean).sort().pop())>=60).length;let summary=host.querySelector("#dv-status-summary");if(summary)summary.innerHTML=strip();host.querySelectorAll('[data-status-count]').forEach(b=>{let k=b.dataset.statusCount,em=b.querySelector('em');if(em)em.textContent=k==='all'?ps.length:k==='closed'?closed.length:k==='pending'||k==='rejected'?dvMatchProjects(pr,DV.q).filter(x=>x.s===k).length:k==='held'?ps.filter(x=>x.s==='active'&&x.sb?.held).length:cnt(k)});let note=host.querySelector(".ws-status-people p");if(note)note.textContent="ตัวกรองปัจจุบัน · "+ps.length+" จาก "+all.length+" โครงการ · ยอดการ์ด รายการ และบอร์ดใช้ชุดเดียวกัน";let result=host.querySelector("#dv-sresults");if(!result)return;
-  let rows=dvMatchProjects(list,DV.q),limit=DV.slim||40,more=DV.stv==="board"?Object.values(rows.reduce((g,x)=>{let k=bkey(x);g[k]=(g[k]||0)+1;return g},{})).some(n=>n>limit):rows.length>limit;
-  result.innerHTML=!rows.length?`<p class="dv-empty">ไม่มีโครงการที่ตรงกับตัวกรอง</p>`:DV.stv==="board"?board(rows):`<ul class="dv-plist">${rows.slice(0,limit).map(row).join("")}</ul>`;
+  let rows=dvMatchProjects(list,DV.q),limit=DV.slim||(DV.stv==="compact"?100:40),more=DV.stv==="board"?Object.values(rows.reduce((g,x)=>{let k=bkey(x);g[k]=(g[k]||0)+1;return g},{})).some(n=>n>limit):rows.length>limit;
+  result.innerHTML=!rows.length?`<p class="dv-empty">ไม่มีโครงการที่ตรงกับตัวกรอง</p>`:DV.stv==="board"?board(rows):DV.stv==="compact"?`<ul class="dv-clist" aria-label="รายการโครงการแบบย่อ">${chead}${rows.slice(0,limit).map(crow).join("")}</ul>`:`<ul class="dv-plist">${rows.slice(0,limit).map(row).join("")}</ul>`;
   if(more)result.insertAdjacentHTML("beforeend",`<p class="dv-bmore dv-paging">${DV.stv==="board"?"แสดงเป็นชุดในแต่ละคอลัมน์":"แสดง "+Math.min(limit,rows.length)+" จาก "+rows.length+" โครงการ"} <button type="button" class="dv-sb" onclick="dvSMore()">แสดงเพิ่ม</button></p>`);
   dvQNote(DV.q,rows.length,"sf");dvStatusWire(result);DV.scsvRows=rows;/* v16.71 แผงที่เปิดอยู่ วาดใหม่ตามสถานะล่าสุด */if(typeof PNL!=="undefined"&&PNL.pid&&PNL.tab==="info"&&document.body.classList.contains("pnl-on")&&typeof pnlPaint==="function")dvState().then(st=>{let p=pnlFind(st,PNL.pid);if(p&&PNL.pid===p.id)pnlPaint(st,p)}).catch(()=>{})};
  DV.statusPaint();dvRestoreSearch(host,focus);dvPHeadWire(host,()=>DV.scsvRows||[])}
 function dvStatusWire(host){try{dvBoardDnD(host)}catch(e){console.warn("[9D] board dnd",e)}try{dvChanWhyFill(host)}catch(e){}
+ /* v16.90 แบบย่อ: กดที่ใดก็ได้ในแถว (ที่ไม่ใช่ปุ่ม) → เปิดแผงงาน */host.querySelectorAll(".dv-crow").forEach(li=>li.onclick=e=>{if(e.target.closest("a,button,select,input,label,summary"))return;dvPanel(li.dataset.open)});
  /* v16.71 มือถือ: แตะที่ใดก็ได้ในแถว → เปิดแผงงาน */host.querySelectorAll(".dv-prow").forEach(li=>li.onclick=e=>{if((typeof innerWidth==="number"?innerWidth:1e4)>760||e.target.closest("a,button,select,input,label,summary"))return;li.querySelector(".dv-popen")?.click()});
  host.querySelectorAll(".dv-sb[data-pid]").forEach(b=>b.onclick=async()=>{let s=b.dataset.s,code=b.dataset.code;if(["won","lost","cancelled"].includes(s)&&!confirm("ปิดโครงการ "+code+" เป็น "+PSTAT[s].t+" ?"))return;if(s==="active"&&!confirm("เปิดงานใหม่ "+code+" ? สถานะจะกลับเป็น กำลังทำ"))return;
   b.disabled=!0;try{let r=await dvPost({action:"pstatus",projectId:b.dataset.pid,status:s});mToast((r.queued?"รับคำสั่งแล้ว · ":"")+code+" · "+PSTAT[s].t+(r.note?" — "+r.note:""))}catch(e){mToast("เปลี่ยนสถานะไม่สำเร็จ: "+e.message,!0)}DV.stAt=0;M.cacheAt=0;dvRender()});
@@ -3554,10 +3565,10 @@ window.dvStockCheck=()=>{if(!mIsEng())return;let S={bars:[],text:"",sig:"",photo
 /* แนบรูปจากหน้าตรวจเข้ารายการเดิม แล้วเปิดฟอร์มให้กดบันทึก */
 window.dvStockFormPhoto=(id,p)=>{let d=dvStockForm(id);if(!p||!d)return;let dt=new DataTransfer();dt.items.add(new File([p.blob],p.name,{type:"image/jpeg"}));let inp=d.querySelector(".stk-add input");inp.files=dt.files;inp.dispatchEvent(new Event("change"));URL.revokeObjectURL(p.url)};
 /* v16.63 หัวหน้า "โครงการ" (ใช้ร่วมกันทุกมุมมอง) */
-function dvPHead(sub,title){let canNew=M.role!=="viewer",v=DV.stv==="board"?"board":"list";
+function dvPHead(sub,title){let canNew=M.role!=="viewer",v=["board","compact"].includes(DV.stv)?DV.stv:"list";
  return`<header class="dv-head ws-status-head"><div><p class="dv-eyebrow">INTEGRATED OPERATIONS</p><h1>${mEsc(title||dvLbl("projects"))}</h1><p class="dv-sub">${sub||""}</p></div>
   <div class="dv-hact">${canNew?`<button type="button" class="dv-new" onclick="dvNewProject()"><span aria-hidden="true">+</span> ส่ง Service Request</button>`:""}<button type="button" class="dv-btn" id="dv-pcsv">${uiA("csv")}</button>${v!=="table"&&mWorkspaceAdmin()?'<button type="button" class="dv-btn ws-status-edit" onclick="wsStatusSettings()"><span class="ui-ic">'+UI_IC.gear+'</span>ตั้งค่าหน้านี้</button>':""}</div></header>
-  <div class="dv-pviews"><div class="dv-seg dv-vw" role="group" aria-label="มุมมอง">${[["list","รายการ"],["board","บอร์ด"]].map(([k,l])=>`<button type="button" class="${v===k?"on":""}" aria-pressed="${v===k}" onclick="dvSV('${k}')">${l}</button>`).join("")}</div></div>`}
+  <div class="dv-pviews"><div class="dv-seg dv-vw" role="group" aria-label="มุมมอง">${[["compact","แบบย่อ"],["list","แบบการ์ด"],["board","บอร์ด"]].map(([k,l])=>`<button type="button" class="${v===k?"on":""}" aria-pressed="${v===k}" onclick="dvSV('${k}')">${l}</button>`).join("")}</div></div>`}
 function dvPHeadWire(host,rowsFn){let b=host.querySelector("#dv-pcsv");if(!b||b.onclick)return;b.onclick=()=>{let q=v=>'"'+String(v??"").replace(/"/g,'""')+'"',rows=rowsFn(),acc=Object.fromEntries((DV.st?.accounts||[]).map(a=>[a.id,a]));
  let csv="\ufeff"+[["Project Code","ชื่องาน","ลูกค้า","เซลส์","Engineer","สถานะ","ขั้นตอน","งานอยู่ที่","สร้างเมื่อ"].map(q).join(","),...rows.map(x=>[x.p.code,x.p.name,x.p.client,acc[x.p.accountId]?.name||"",x.engineer?.label||"",PSTAT[x.s]?.t||({pending:"รออนุมัติ",rejected:"ไม่อนุมัติ"})[x.s]||x.s,x.sb?mCardName(x.sb.sub).label:"",x.sb?mCardName(x.sb.sub).who:"",(x.p.createdAt||"").slice(0,10)].map(q).join(","))].join("\n"),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="9d-projects.csv";a.click()}}
 /* v16.66 เนื้อหารองของหน้าโครงการ (คำสั่งจาก Teams · งานเก่า · เปลี่ยนสถานะ 7 วัน · ประวัติอนุมัติ) = ปุ่มเล็ก กดเปิดดูในหน้าต่าง */
@@ -4320,7 +4331,7 @@ function mDashRender(){let importable=new Set(mImportCandidates().map(mImportKey
 function mNavInject(){return;/* v15: Teams Monitor รวมอยู่ในแดชบอร์ดแล้ว */if(M.role==="sales"||M.role==="viewer"||document.getElementById("nav-teams"))return;let items=[...document.querySelectorAll(".sidebar .nav-item")],ref=items.find(x=>x.textContent.includes("ติดตาม Sales"))||items.pop();if(!ref)return;
  let n=document.createElement("button");n.id="nav-teams";n.type="button";n.className="nav-item";n.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg><span>Teams Monitor</span>';n.onclick=()=>mDash();ref.after(n)}
 /* แจ้งเตือนมุมขวาล่าง (ใช้กับงานอัตโนมัติ) */
-var M_VER="v16.89";
+var M_VER="v16.90";
 /* เติม Project Code อัตโนมัติเมื่อเปิดหน้าต่าง Service Request (ช่องว่างเท่านั้น, แก้ได้) */
 function mCodeAuto(){let el=[...document.querySelectorAll("input[name=code]")].find(x=>!x.closest("#dashv"));if(!el||el.dataset.auto)return;el.dataset.auto="1";mCodeDupWatch(el);mOnBehalfUI(el);if(el.value||!M.profile)return;
  let r;try{r=mNextCode(M.profile.email,M.profile.name)}catch(e){console.warn("[9D] code",e);return}
@@ -6840,5 +6851,42 @@ body.ui-glass :is(#dashv .dv-kpi,#dashv .dv-mini,#dashv .dv-tt,.main-content .ap
 #dashv .dv-sync.is-sync::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:dvSpin .8s linear infinite}
 @keyframes dvSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#dashv.bd-anim .bd-card{animation:none}#dashv .dv-sync.is-sync::before{animation:none}}
+</style>
+<style id="v1690">
+/* ===== v16.90 หน้าโครงการ: มุมมองแบบย่อ ===== */
+.dv-clist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:118px minmax(0,1fr) minmax(190px,250px) 104px auto;border-radius:20px;overflow:clip;background:rgba(255,255,255,.9);border:1px solid #fff;box-shadow:0 14px 34px -18px rgba(16,42,100,.25)}
+.dv-clist>li{grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:center;gap:14px;padding:9px 16px;border-bottom:1px solid rgba(16,42,100,.07)}
+.dv-clist>li:last-child{border-bottom:0}
+.dv-clist .cr-h{padding:9px 16px;background:rgba(0,92,185,.05);font-size:11.5px;font-weight:600;color:#7D89A0;letter-spacing:.02em}
+.dv-crow{cursor:pointer;transition:background .15s}
+.dv-crow:hover{background:rgba(0,92,185,.045)}
+.dv-crow.over{box-shadow:inset 3px 0 0 #C0392B}
+.dv-crow .cr-code{all:unset;display:inline-flex;align-items:center;gap:5px;cursor:pointer;border-radius:8px}
+.dv-crow .cr-code .dv-code{font-size:12.5px;font-weight:700;letter-spacing:.04em;color:var(--ws-accent,#005CB9)}
+.dv-crow .cr-code:hover .dv-code{text-decoration:underline}
+.dv-crow .cr-code:focus-visible{outline:2px solid var(--ws-accent,#005CB9);outline-offset:2px}
+.dv-crow .cr-main{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px}
+.dv-crow .cr-main b{min-width:0;max-width:100%;font-size:13.5px;font-weight:600;color:#141A26;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dv-crow .cr-main small{flex-basis:100%;font-size:12px;color:#7D89A0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dv-crow .cr-noeng{color:#9A5B00}
+.dv-crow .cr-st{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;min-width:0}
+.dv-crow .cr-step{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--c) 11%,#fff);color:#24324D;font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dv-crow .cr-step i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.dv-crow .cr-d{display:inline-flex;align-items:center;gap:3px;font-size:12px;color:#7D89A0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dv-crow .cr-d.over{color:#B42318;font-weight:600}.dv-crow .cr-d svg{width:13px;height:13px}
+.dv-crow .cr-hold{font-size:11.5px;color:#7A5200;white-space:nowrap}.dv-crow .cr-hold svg{width:12px;height:12px;vertical-align:-2px}
+.dv-crow .cr-t{font-size:12px;color:#7D89A0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dv-crow .cr-act{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.dv-crow .cr-act .ui-act{display:inline-grid;place-items:center;width:32px;height:32px;min-height:32px;padding:0!important;border-radius:50%!important;font-size:0;gap:0}
+.dv-crow .cr-act .ui-act .ui-ic{margin:0}
+.dv-crow .cr-act .ui-act{position:relative}.dv-crow .cr-act .ui-act .ui-ic svg{width:16px;height:16px}
+.dv-crow .cr-act .dv-subsel{width:172px;height:32px;min-height:32px;font-size:12.5px;padding:0 28px 0 10px;border-radius:10px}
+.dv-crow .cr-act .cr-sp{width:32px;flex:none}
+.dv-crow .cr-act .cr-done{display:inline-grid;place-items:center;width:32px;height:32px;min-height:32px;padding:0!important;border-radius:50%!important}
+.dv-crow .cr-act .dv-sb:not(.cr-done){min-height:32px;padding:0 12px;font-size:12.5px}
+.dv-crow .sr,.dv-clist .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:1100px){.dv-clist{grid-template-columns:110px minmax(0,1fr) minmax(170px,220px) auto}.dv-clist .cr-t,.dv-clist .cr-h span:nth-child(4){display:none}}
+@media (max-width:760px){.dv-clist{grid-template-columns:minmax(0,1fr) auto}.dv-clist .cr-h{display:none}.dv-clist>li{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"code st" "main main" "act act";gap:4px 10px;padding:11px 14px}
+ .dv-crow .cr-code{grid-area:code}.dv-crow .cr-st{grid-area:st;justify-content:flex-end}.dv-crow .cr-main{grid-area:main}.dv-crow .cr-act{grid-area:act;justify-content:flex-start}.dv-crow .cr-act .dv-subsel{flex:1;width:auto;max-width:260px}}
 </style>
 </body></html>

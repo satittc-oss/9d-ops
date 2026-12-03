@@ -7,7 +7,7 @@ test('สถานะโครงการรวมเข้าหน้า "โ
  assert.match(html,/if\(DV\.page==="status"\)DV\.page="projects";let page=DV\.page;/);
  assert.match(html,/if\(page==="projects"\)\{\/\* v16\.63[^}]*\*\/if\(DV\.stv==="table"\)DV\.stv="list";await dvStatusPage\(host,id\);return\}/);
  assert.match(html,/let want=\[\["city",dvLbl\("city"\)\],/);assert.ok(!html.includes('let want=[["status","สถานะโครงการ"]'));
- assert.match(html,/\[\["list","รายการ"\],\["board","บอร์ด"\]\]/);assert.match(html,/\["pending","รออนุมัติ",pcnt\("pending"\)\],\["rejected","ไม่อนุมัติ",pcnt\("rejected"\)\]/)});
+ assert.match(html,/\[\["compact","แบบย่อ"\],\["list","แบบการ์ด"\],\["board","บอร์ด"\]\]/);/* v16.90 เพิ่มแบบย่อ */assert.match(html,/\["pending","รออนุมัติ",pcnt\("pending"\)\],\["rejected","ไม่อนุมัติ",pcnt\("rejected"\)\]/)});
 test('จุด "ใหม่": มีข้อความหลังเปิดดูครั้งล่าสุด / ยังไม่เคยเปิดนับเฉพาะ 24 ชม.',()=>{const now=Date.now(),iso=d=>new Date(now-d).toISOString();
  const TS={channels:{},all:[{pid:'sp-1',teamId:'t',channelId:'c1',last:iso(6e4)},{pid:'sp-2',teamId:'t',channelId:'c2',last:iso(3*864e5)},{pid:'sp-3',teamId:'t',channelId:'c3',last:iso(6e4)}]};
  const c=ctx(TS,{c3:iso(1e3)});assert.equal(c.dvUnread({id:'sp-1'}),true);assert.equal(c.dvUnread({id:'sp-2'}),false);assert.equal(c.dvUnread({id:'sp-3'}),false);assert.equal(c.dvUnread({id:'sp-9'}),false)});
