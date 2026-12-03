@@ -68,7 +68,8 @@ test('ลายเซ็นตรวจพบการแก้ค่าแม�
  const M={cache:{items:[{id:'1',lastModifiedDateTime:'2026-10-20'}],track:{1:{engineer:'Demo A',activities:[{id:'a',createdAt:'2026-10-20'}]}},settings:{label:'aaa'}}},TS={at:'2026-10-20',progress:{done:1,total:20}},c=context({M,TS},between('var dvSig=','var dvTitle='));
  const first=c.dvSig();TS.progress.done=2;assert.equal(c.dvSig(),first);M.cache.track[1].engineer='Demo B';assert.notEqual(c.dvSig(),first);
  const second=c.dvSig();M.cache.settings.label='bbb';assert.notEqual(c.dvSig(),second);const third=c.dvSig();M.cache.items[0].lastModifiedDateTime='2026-10-21';assert.notEqual(c.dvSig(),third);
- const fourth=c.dvSig();TS.progress=null;assert.notEqual(c.dvSig(),fourth);
+ /* v16.89 เริ่ม/จบซิงค์เฉยๆ ไม่วาดทั้งหน้า (dvProgress อัปเดตข้อความเอง) — ซิงค์เสร็จจริงเปลี่ยน TS.at จึงวาดใหม่ */
+ const fourth=c.dvSig();TS.progress=null;assert.equal(c.dvSig(),fourth);TS.at='2026-10-21';assert.notEqual(c.dvSig(),fourth);
 });
 test('ลายเซ็นไม่แตะข้อความกิจกรรมขนาดใหญ่ระหว่างตรวจหน้าจอ',()=>{
  const activity={id:'a',createdAt:'2026-10-20'};Object.defineProperty(activity,'note',{enumerable:true,get(){throw Error('ไม่ควรอ่านประวัติทั้งชุด')}});
