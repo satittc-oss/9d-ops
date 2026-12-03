@@ -2467,7 +2467,7 @@ function dvRegistryResults(){let model=DV.registry,host=document.querySelector("
  dvQNote(DV.pq,rows.length)}
 window.dvProjectSearch=v=>{DV.pq=v;DV.plim=200;dvRegistryResults()};
 window.dvStatusSearch=v=>{DV.q=v;DV.slim=40;DV.statusPaint?.()};
-window.dvOvT=o=>{DV.ovOpen=!!o};window.dvSMore=()=>{DV.slim=(DV.slim||(DV.stv==="compact"?100:40))+(DV.stv==="compact"?100:40);DV.statusPaint?.()};
+window.dvOvT=o=>{DV.ovOpen=!!o};window.dvBMore=k=>{DV.bopen=DV.bopen||{};DV.bopen[k]=1;dvRender()};window.dvSMore=()=>{DV.slim=(DV.slim||(DV.stv==="compact"?100:40))+(DV.stv==="compact"?100:40);DV.statusPaint?.()};
 /* v16.58 ไอคอนแอ็กชันในทะเบียน: โลโก้แบรนด์แอป (Teams/SharePoint/Outlook) + ไอคอน SVG สำหรับคำสั่งอื่น — ชี้เมาส์ขึ้นรายละเอียด (title) */
 var dvRIco={
  teams:'<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#5059C9"/><circle cx="16.3" cy="8" r="2.1" fill="#fff" opacity=".9"/><rect x="13.4" y="10.3" width="6" height="6.2" rx="1.6" fill="#fff" opacity=".9"/><circle cx="9" cy="8.2" r="2.6" fill="#fff"/><path d="M4.4 16.4c0-2.4 2-3.8 4.6-3.8s4.6 1.4 4.6 3.8z" fill="#fff"/></svg>',
@@ -3179,7 +3179,7 @@ async function dvStatusPage(host,id){let st=await dvState();if(!dvRenderCurrent(
    <small>${sb?sb.days+" วันในขั้นตอนนี้"+(sb.by?" · "+mEsc(sb.by):""):x.s==="active"?"กำลังทำ "+days(since(x))+" วัน":dvPChip(x.s)}${r?.last?" · Teams ล่าสุด "+dvAgo(r.last)+"ที่แล้ว":""}</small>${sb?.over?`<small class="dv-warn">${dvIcon.warn} ค้างเกิน ${sb.m.warn} วัน</small>`:""}${dvHoldChip(sb)}
    <div class="dv-bact"><button type="button" class="ui-act dv-pchat" onclick="event.stopPropagation();dvPanel('${mEsc(x.p.id)}','chat')" aria-label="เปิด ${mEsc(x.p.code)} คุยในทีม">${uiA("chat")}${dvUnreadDot(x.p)}</button>${u?`<a class="ui-act" href="${mEsc(u)}" target="_blank" rel="noreferrer">${uiA("teams")}</a>`:""}${(eng||own)?subSel(x):""}${dvArchiveButton(x.p)}</div></li>`};
  let board=rows=>{let cols=[...view.activeOrder,...view.afterOrder].map(k=>[k,card(k).label,card(k).who]),g={};rows.forEach(x=>(g[bkey(x)]=g[bkey(x)]||[]).push(x));
-  return`${M.role!=="viewer"?'<p class="dv-bhint"><span class="dv-bh-d">ลากการ์ดข้ามคอลัมน์เพื่อเปลี่ยนขั้นตอน · ลากไปช่องด้านล่างเพื่อปิดงาน · กด Enter ที่การ์ดเพื่อเลือก "ย้ายไป…"</span><span class="dv-bh-m">แตะชื่อคอลัมน์ด้านบนเพื่อดูงานทีละขั้นตอน · ย้ายงานด้วยเมนู "เปลี่ยนสถานะ / ขั้นตอน…" ในการ์ด</span></p>':""}${(()=>{let vc=cols.filter(([k])=>g[k]?.length||((DV.sf==="active"||DV.sf==="all")&&k!=="closed"));if(!vc.some(([k])=>k===DV.bcol))DV.bcol=(vc.find(([k])=>g[k]?.length)||vc[0]||[])[0];return`<div class="dv-bchips" role="group" aria-label="เลือกคอลัมน์">${vc.map(([k,t])=>{let n=(g[k]||[]).length,ov=(g[k]||[]).filter(x=>x.sb?.over).length;return`<button type="button" class="${DV.bcol===k?"on":""}" aria-pressed="${DV.bcol===k}" data-bc="${k}" onclick="dvBCol('${k}')" style="--c:${STEPCOL[k]||"#2B5FB4"}"><i></i>${mEsc(t)} <em>${n}</em>${ov?`<b>${ov}</b>`:""}</button>`}).join("")}</div>`})()}<div class="dv-board" role="list">${cols.filter(([k])=>g[k]?.length||((DV.sf==="active"||DV.sf==="all")&&k!=="closed")).map(([k,t,w])=>{let a=g[k]||[],ov=a.filter(x=>x.sb?.over).length;return`<section class="dv-bcol${DV.bcol===k?" sel":""}" role="listitem" aria-label="${mEsc(t)}" data-col="${k}" style="--c:${STEPCOL[k]||"#2B5FB4"}"><h4><span>${mEsc(t)}</span><em>${a.length}</em></h4><small>${w?"งานอยู่ที่ "+mEsc(w):""}${ov?` · <b class="dv-warn">${dvIcon.warn} ค้าง ${ov}</b>`:""}</small><ul>${a.slice(0,DV.slim||40).map(bcard).join("")}</ul>${a.length>(DV.slim||40)?`<p class="dv-bmore">อีก ${a.length-(DV.slim||40)} งาน</p>`:""}</section>`}).join("")}</div>`};
+  return`${M.role!=="viewer"?'<p class="dv-bhint"><span class="dv-bh-d">ลากการ์ดข้ามคอลัมน์เพื่อเปลี่ยนขั้นตอน · ลากไปช่องด้านล่างเพื่อปิดงาน · กด Enter ที่การ์ดเพื่อเลือก "ย้ายไป…"</span><span class="dv-bh-m">แตะชื่อคอลัมน์ด้านบนเพื่อดูงานทีละขั้นตอน · ย้ายงานด้วยเมนู "เปลี่ยนสถานะ / ขั้นตอน…" ในการ์ด</span></p>':""}${(()=>{let vc=cols.filter(([k])=>g[k]?.length||((DV.sf==="active"||DV.sf==="all")&&k!=="closed"));if(!vc.some(([k])=>k===DV.bcol))DV.bcol=(vc.find(([k])=>g[k]?.length)||vc[0]||[])[0];return`<div class="dv-bchips" role="group" aria-label="เลือกคอลัมน์">${vc.map(([k,t])=>{let n=(g[k]||[]).length,ov=(g[k]||[]).filter(x=>x.sb?.over).length;return`<button type="button" class="${DV.bcol===k?"on":""}" aria-pressed="${DV.bcol===k}" data-bc="${k}" onclick="dvBCol('${k}')" style="--c:${STEPCOL[k]||"#2B5FB4"}"><i></i>${mEsc(t)} <em>${n}</em>${ov?`<b>${ov}</b>`:""}</button>`}).join("")}</div>`})()}<div class="dv-board" role="list">${cols.filter(([k])=>g[k]?.length||((DV.sf==="active"||DV.sf==="all")&&k!=="closed")).map(([k,t,w])=>{let a=g[k]||[],ov=a.filter(x=>x.sb?.over).length;/* v16.92 ธีมใหม่: แสดง 8 การ์ดต่อคอลัมน์ กด "แสดงอีก" เพื่อดูทั้งหมด · คอลัมน์ว่างย่อ */let lim=typeof BD!=="undefined"&&BD.view==="bento"&&!(DV.bopen||{})[k]?Math.min(8,DV.slim||40):(DV.slim||40);return`<section class="dv-bcol${DV.bcol===k?" sel":""}${a.length?"":" empty"}" role="listitem" aria-label="${mEsc(t)}" data-col="${k}" style="--c:${STEPCOL[k]||"#2B5FB4"}"><h4><span>${mEsc(t)}</span><em>${a.length}</em></h4><small>${w?"งานอยู่ที่ "+mEsc(w):""}${ov?` · <b class="dv-warn">${dvIcon.warn} ค้าง ${ov}</b>`:""}</small><ul>${a.slice(0,lim).map(bcard).join("")}</ul>${a.length>lim?(lim<(DV.slim||40)?`<button type="button" class="dv-bmore dv-bmore-b" onclick="dvBMore('${k}')">แสดงอีก ${Math.min(a.length,DV.slim||40)-lim} งาน</button>`:`<p class="dv-bmore">อีก ${a.length-lim} งาน</p>`):""}</section>`}).join("")}</div>`};
 
  /* v16.18 กล่องสถานะย่อย: งานที่กำลังทำแต่ละขั้น (กดเพื่อกรอง) */
  /* v16.21 แถบสถานะ: กำลังทำแตกเป็นขั้นตอน (งานอยู่ในมือใคร) + หลังส่งงาน — กดเพื่อกรอง */
@@ -4385,7 +4385,7 @@ function mDashRender(){let importable=new Set(mImportCandidates().map(mImportKey
 function mNavInject(){return;/* v15: Teams Monitor รวมอยู่ในแดชบอร์ดแล้ว */if(M.role==="sales"||M.role==="viewer"||document.getElementById("nav-teams"))return;let items=[...document.querySelectorAll(".sidebar .nav-item")],ref=items.find(x=>x.textContent.includes("ติดตาม Sales"))||items.pop();if(!ref)return;
  let n=document.createElement("button");n.id="nav-teams";n.type="button";n.className="nav-item";n.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg><span>Teams Monitor</span>';n.onclick=()=>mDash();ref.after(n)}
 /* แจ้งเตือนมุมขวาล่าง (ใช้กับงานอัตโนมัติ) */
-var M_VER="v16.91";
+var M_VER="v16.92";
 /* เติม Project Code อัตโนมัติเมื่อเปิดหน้าต่าง Service Request (ช่องว่างเท่านั้น, แก้ได้) */
 function mCodeAuto(){let el=[...document.querySelectorAll("input[name=code]")].find(x=>!x.closest("#dashv"));if(!el||el.dataset.auto)return;el.dataset.auto="1";mCodeDupWatch(el);mOnBehalfUI(el);if(el.value||!M.profile)return;
  let r;try{r=mNextCode(M.profile.email,M.profile.name)}catch(e){console.warn("[9D] code",e);return}
@@ -6987,5 +6987,38 @@ body.ly-edit .ly-open{display:none}
 @media (min-width:1180px){.ly-bar{flex-wrap:nowrap;white-space:nowrap;max-width:none}}
 body.ly-edit #dashv{padding-bottom:120px}
 @media (max-width:760px){.ly-bar{bottom:76px;padding:10px 12px;gap:10px}.ly-bar .ly-bt small{display:none}.ly-tool b{max-width:120px}}
+</style>
+<style id="v1692">
+/* ===== v16.92 บอร์ดแบบกะทัดรัด (ธีมใหม่) — คอลัมน์ขึ้นแถวใหม่แทนเลื่อนข้าง · การ์ด 3 บรรทัด · ปุ่มจัดการโผล่เมื่อชี้/โฟกัส ===== */
+@media (min-width:761px){
+ body.ui-glass #dashv .dv-board{display:grid!important;grid-auto-flow:row!important;grid-template-columns:repeat(auto-fill,minmax(205px,1fr))!important;grid-auto-columns:auto!important;gap:12px;overflow:visible!important;scroll-snap-type:none!important;align-items:start}
+ body.ui-glass #dashv .dv-bchips{display:none}
+}
+body.ui-glass #dashv .dv-bcol{padding:10px 8px 8px;border-radius:calc(var(--g-r)*.6);background:rgba(255,255,255,.62);border-top:3px solid var(--c,#005CB9);box-shadow:0 8px 20px -16px rgba(16,42,100,.35)}
+body.ui-glass #dashv .dv-bcol h4{margin:0 4px;font-size:12.5px;line-height:1.35;align-items:flex-start}
+body.ui-glass #dashv .dv-bcol h4 span{min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+body.ui-glass #dashv .dv-bcol h4 em{flex:none;font-size:11.5px;padding:0 8px;line-height:20px;text-shadow:none}
+body.ui-glass #dashv .dv-bcol>small{font-size:11px;margin:2px 4px 0;min-height:0}
+body.ui-glass #dashv .dv-bcol ul{margin-top:8px;gap:6px;max-height:none!important;overflow:visible!important}
+body.ui-glass #dashv .dv-bcol.empty{opacity:.72;background:rgba(255,255,255,.4)}
+body.ui-glass #dashv .dv-bcol.empty ul{min-height:24px;margin-top:4px}
+body.ui-glass #dashv .dv-bcard{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:1px;padding:8px 10px!important;border-radius:calc(var(--g-r)*.45)!important;font-size:12px}
+body.ui-glass #dashv .dv-bcard>*{grid-column:1/-1;margin:0;min-width:0}
+body.ui-glass #dashv .dv-bcard>.dv-code{grid-column:1;grid-row:1;font-size:11px;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.ui-glass #dashv .dv-bcard>.dv-bppl{grid-column:2;grid-row:1;justify-self:end;display:flex;gap:2px}
+body.ui-glass #dashv .dv-bcard .dv-av{width:20px;height:20px;min-width:20px;font-size:9px;line-height:20px}
+body.ui-glass #dashv .dv-bcard>b{font-size:13px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.ui-glass #dashv .dv-bcard>span:not(.dv-bppl):not(.dv-bbr):not(.dv-hold),body.ui-glass #dashv .dv-bcard>small{font-size:11.5px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#7D89A0}
+body.ui-glass #dashv .dv-bcard>small.dv-warn{color:#B42318;font-weight:600}
+body.ui-glass #dashv .dv-bcard>.ws-status-engineer,body.ui-glass #dashv .dv-bcard>.dv-bbr{display:none}
+body.ui-glass #dashv .dv-bcard>.dv-bact{display:none;align-items:center;gap:6px;margin-top:6px}
+body.ui-glass #dashv .dv-bcard:hover>.dv-bact,body.ui-glass #dashv .dv-bcard:focus-within>.dv-bact{display:flex}
+body.ui-glass #dashv .dv-bcard>.dv-bact .ui-act{flex:none;width:30px;height:30px;min-height:30px;padding:0!important;justify-content:center;border-radius:50%!important;font-size:0!important;gap:0}
+body.ui-glass #dashv .dv-bcard>.dv-bact .ui-act .ui-ic svg{width:15px;height:15px}
+body.ui-glass #dashv .dv-bcard>.dv-bact .dv-subsel{flex:1;min-width:0;height:30px;min-height:30px;font-size:12px;padding:0 24px 0 8px}
+body.ui-glass #dashv .dv-bmore-b{all:unset;box-sizing:border-box;display:block;width:100%;margin-top:6px;padding:7px;border-radius:12px;text-align:center;font-size:12px;font-weight:600;color:var(--ws-accent,#005CB9);background:rgba(0,92,185,.07);cursor:pointer}
+body.ui-glass #dashv .dv-bmore-b:hover{background:rgba(0,92,185,.13)}
+body.ui-glass #dashv .dv-bmore-b:focus-visible{outline:2px solid var(--ws-accent,#005CB9)}
+@media (hover:none){body.ui-glass #dashv .dv-bcard>.dv-bact{display:flex}}
 </style>
 </body></html>
