@@ -2008,8 +2008,8 @@ if(typeof document!=="undefined"&&typeof document.addEventListener==="function")
 /* v16.89 วาดหน้าเดิมซ้ำแล้วไม่กระโดด: จำตำแหน่งเลื่อนแนวนอนของแถบเลื่อน + ปิดแอนิเมชันเข้า */
 var DV_KEEP=".bd-hs,.dv-pregw,.table-scroll,.dv-hs,.bd-ntab";
 function dvKeepScroll(host){if(!host||host.__keep||typeof Element==="undefined"||typeof host.querySelectorAll!=="function")return;let d=Object.getOwnPropertyDescriptor(Element.prototype,"innerHTML");if(!d||!d.set)return;host.__keep=1;
- Object.defineProperty(host,"innerHTML",{configurable:!0,get(){return d.get.call(this)},set(v){let pg=this.dataset.page,mem=[...this.querySelectorAll(DV_KEEP)].map(e=>e.scrollLeft),y=scrollY;d.set.call(this,v);
-  if(this.__pg===pg&&mem.some(x=>x>0)){let L=[...this.querySelectorAll(DV_KEEP)];mem.forEach((x,i)=>{if(x&&L[i])L[i].scrollLeft=x})}if(this.__pg===pg&&Math.abs(scrollY-y)>2)scrollTo(scrollX,y);this.__pg=pg;try{lyApply(this)}catch(e){console.warn('[9D] layout',e)}try{if(typeof fxEnter==='function'&&this.classList.contains('bd-anim')&&!this.querySelector('.fx-skel'))fxEnter(this)}catch(e){}}})}
+ Object.defineProperty(host,"innerHTML",{configurable:!0,get(){return d.get.call(this)},set(v){let pg=this.dataset.page,mem=[...this.querySelectorAll(DV_KEEP)].map(e=>e.scrollLeft),y=scrollY,fl=null;try{if(this.__pg===pg&&typeof fxFlipPre==='function')fl=fxFlipPre(this)}catch(e){}d.set.call(this,v);
+  if(this.__pg===pg&&mem.some(x=>x>0)){let L=[...this.querySelectorAll(DV_KEEP)];mem.forEach((x,i)=>{if(x&&L[i])L[i].scrollLeft=x})}if(this.__pg===pg&&Math.abs(scrollY-y)>2)scrollTo(scrollX,y);this.__pg=pg;try{lyApply(this)}catch(e){console.warn('[9D] layout',e)}try{if(typeof fxEnter==='function'&&this.classList.contains('bd-anim')&&!this.querySelector('.fx-skel'))fxEnter(this)}catch(e){}try{if(fl)fxFlipPost(this,fl)}catch(e){}}})}
 async function dvRender(){let host=document.getElementById("dashv");if(!host)return;dvKeepScroll(host);if(DV.page==="status")DV.page="projects";let page=DV.page;host.classList?.toggle("bd-on",BD.view==="bento");bdGlass();if(host.dataset?.page!==String(page)&&host.classList){host.classList.add("bd-anim");clearTimeout(BD.animT);BD.animT=setTimeout(()=>host.classList.remove("bd-anim"),1400)}
  if(page!=="city")dvCityStop();if(DV.busy&&DV.renderPage===page){DV.again=!0;return}
  let id=DV.renderId=(DV.renderId||0)+1;DV.renderPage=page;DV.busy=!0;DV.again=!1;
@@ -4385,7 +4385,7 @@ function mDashRender(){let importable=new Set(mImportCandidates().map(mImportKey
 function mNavInject(){return;/* v15: Teams Monitor รวมอยู่ในแดชบอร์ดแล้ว */if(M.role==="sales"||M.role==="viewer"||document.getElementById("nav-teams"))return;let items=[...document.querySelectorAll(".sidebar .nav-item")],ref=items.find(x=>x.textContent.includes("ติดตาม Sales"))||items.pop();if(!ref)return;
  let n=document.createElement("button");n.id="nav-teams";n.type="button";n.className="nav-item";n.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg><span>Teams Monitor</span>';n.onclick=()=>mDash();ref.after(n)}
 /* แจ้งเตือนมุมขวาล่าง (ใช้กับงานอัตโนมัติ) */
-var M_VER="v16.94";
+var M_VER="v16.95";
 /* เติม Project Code อัตโนมัติเมื่อเปิดหน้าต่าง Service Request (ช่องว่างเท่านั้น, แก้ได้) */
 function mCodeAuto(){let el=[...document.querySelectorAll("input[name=code]")].find(x=>!x.closest("#dashv"));if(!el||el.dataset.auto)return;el.dataset.auto="1";mCodeDupWatch(el);mOnBehalfUI(el);if(el.value||!M.profile)return;
  let r;try{r=mNextCode(M.profile.email,M.profile.name)}catch(e){console.warn("[9D] code",e);return}
@@ -4478,6 +4478,56 @@ if(typeof document!=="undefined"&&typeof document.addEventListener==="function")
  document.addEventListener("click",e=>{let b=e.target.closest?.("button");if(b&&b.matches(FX_ACT)&&!b.parentElement?.matches?.(FX_SEG))FX.click={b,t:performance.now()}},!0);
  document.addEventListener("invalid",e=>fxShake(e.target),!0);
  try{fxDarkApply()}catch(e){console.warn("[9D] dark",e)}}
+/* ===== v16.95 FX เฟส 2+3 — กดค้างยืนยัน · ป้ายตัวเลขเด้ง/กระดิ่งสั่น · แถบความคืบหน้า · คัดลอกแล้ว ✓ · FLIP จัดลำดับ/ย้ายการ์ด · WIN burst =====
+   ทุกอย่างใช้ transform/opacity (Web Animations API → คอมโพสิตบน GPU) · ระดับ "น้อย" = ไม่มี burst/การเด้ง · "ปิด" = ไม่มีเลย (ยกเว้นแถบกดค้าง ซึ่งเป็นตัวบอกสถานะ) */
+var FX_HOLD='[onclick*="dvCancelReq("],[onclick*="dvCancelDraft("],.dv-no[onclick*="dvDecide("]',FX_HOLD_MS=650;
+function fxFull(){return fxLevel()==="full"&&!fxRM()}
+function fxHint(b,t){if(!b||!b.isConnected||typeof document==="undefined")return;document.querySelectorAll(".fx-hint").forEach(x=>x.remove());let r=b.getBoundingClientRect(),h=document.createElement("span");h.className="fx-hint";h.setAttribute("role","status");h.textContent=t;h.style.left=Math.round(r.left+r.width/2)+"px";h.style.top=Math.round(r.top-8)+"px";document.body.appendChild(h);setTimeout(()=>{h.classList.add("fx-out");setTimeout(()=>h.remove(),260)},1500)}
+/* ---- 1) กดค้างเพื่อยืนยัน (เฉพาะงานที่ย้อนยาก: ยกเลิกคำขอ / ไม่อนุมัติ) · คีย์บอร์ด (Enter/Space) ผ่านได้ตามเดิม เพราะมีกล่องยืนยันต่ออยู่แล้ว ---- */
+function fxHoldDown(e){FX.swallow=null;let b=e.target.closest?.(FX_HOLD);if(!b||e.button>0||b.disabled)return;let f=document.createElement("i");f.className="fx-hf";f.setAttribute("aria-hidden","true");b.appendChild(f);void f.offsetWidth;b.classList.add("fx-holding");b.style.setProperty("--fx-hold",FX_HOLD_MS+"ms");
+ let off=()=>{clearTimeout(tm);removeEventListener("pointerup",cancel,!0);removeEventListener("pointercancel",cancel,!0);b.removeEventListener("pointerleave",cancel);b.classList.remove("fx-holding");setTimeout(()=>f.remove(),200)},
+ cancel=()=>off(),
+ tm=setTimeout(()=>{off();FX.held=b;FX.swallow=b;try{navigator.vibrate?.(12)}catch{}b.click()},FX_HOLD_MS);
+ addEventListener("pointerup",cancel,!0);addEventListener("pointercancel",cancel,!0);b.addEventListener("pointerleave",cancel)}
+function fxHoldClick(e){let b=e.target.closest?.(FX_HOLD);if(!b)return;if(FX.held===b){FX.held=null;return}
+ if(!e.isTrusted||e.detail===0)return;e.preventDefault();e.stopImmediatePropagation();if(FX.swallow===b){FX.swallow=null;return}fxHint(b,"กดค้างไว้เพื่อยืนยัน");fxShake(b)}
+/* ---- 2) ป้ายตัวเลขเด้ง + กระดิ่งสั่น เมื่อมีรายการใหม่ (เฉพาะตอนตัวเลขเพิ่ม · ไม่เด้งตอนโหลดหน้า) ---- */
+var FX_BADGE=".sidebar .nav-item>b,.notification .ment-badge";FX.bv=new WeakMap();FX.t0=typeof performance!=="undefined"?performance.now():0;
+function fxBadgeScan(){if(typeof document==="undefined")return;let warm=performance.now()-FX.t0>4000;
+ for(let el of document.querySelectorAll(FX_BADGE)){let n=parseInt(el.textContent,10)||0,o=FX.bv.get(el);FX.bv.set(el,n);if(o===undefined&&!(warm&&el.matches(".ment-badge")))continue;if(n>(o||0)&&fxOn()&&warm){el.classList.remove("fx-bump");void el.offsetWidth;el.classList.add("fx-bump");if(el.matches(".ment-badge")){let bl=el.closest(".notification");if(bl){bl.classList.remove("fx-ring");void bl.offsetWidth;bl.classList.add("fx-ring")}}}}}
+function fxBadgeWatch(){let MO=window.MutationObserver,mo=new MO(()=>{if(!FX.bq){FX.bq=1;requestAnimationFrame(()=>{FX.bq=0;fxBadgeScan()})}}),seen=new WeakSet(),hook=()=>{for(let n of document.querySelectorAll(".sidebar,.topbar")){if(!seen.has(n)){seen.add(n);mo.observe(n,{subtree:!0,childList:!0,characterData:!0})}}fxBadgeScan()};hook();setInterval(hook,3000)}
+/* ---- 3) แถบความคืบหน้าด้านบน (อัปโหลด / ดาวน์โหลด / บันทึก ที่ผู้ใช้สั่ง · ไม่ขึ้นกับการดึงข้อมูลอัตโนมัติ) ---- */
+function fxBar(d){if(typeof document==="undefined")return;let b=document.getElementById("fx-bar");if(!b){b=document.createElement("div");b.id="fx-bar";b.setAttribute("aria-hidden","true");b.innerHTML="<i></i>";document.body.appendChild(b)}FX.bn=Math.max(0,(FX.bn||0)+d);
+ if(d>0&&FX.bn===1){clearTimeout(FX.bt);b.className="";void b.offsetWidth;b.className="go"}else if(FX.bn===0){b.className="go end";FX.bt=setTimeout(()=>{b.className=""},520)}}
+if(typeof window!=="undefined"&&typeof window.fetch==="function"&&!window.__fxBar){window.__fxBar=1;let of=window.fetch;window.fetch=function(...a){let pr=of.apply(this,a),now=performance.now(),u=FX.click&&now-FX.click.t<450||FX.up&&now-FX.up<4000;
+ if(u&&fxOn()){let shown=!1,t=setTimeout(()=>{shown=!0;fxBar(1)},250);pr.finally(()=>{clearTimeout(t);if(shown)fxBar(-1)}).catch(()=>{})}return pr}}
+/* ---- 4) คัดลอก → ✓ คัดลอกแล้ว ---- */
+if(typeof navigator!=="undefined"&&navigator.clipboard&&typeof navigator.clipboard.writeText==="function"&&!navigator.clipboard.__fx){try{let ow=navigator.clipboard.writeText.bind(navigator.clipboard);navigator.clipboard.writeText=function(t){let c=FX.last,p=ow(t);if(c&&performance.now()-c.t<2000)p.then(()=>{if(fxOn()&&c.b.matches?.(FX_ACT))fxBtnState(c.b,"done");fxHint(c.b,"✓ คัดลอกแล้ว")},()=>{});return p};navigator.clipboard.__fx=1}catch{}}
+/* ---- 5) FLIP: แถว/การ์ด/อันดับเซลส์ เลื่อนไปที่ใหม่อย่างนุ่มนวลเมื่อข้อมูลเปลี่ยน (แทนการกระโดด) · การ์ดที่ลากวาง "ร่อน" ลงช่องใหม่ ---- */
+var FX_KEY="[data-pid],[data-open],[data-sk]",FX_STEP=".cr-step,.dv-bbr,.dv-bcard>small[class*=ws-status]";
+function fxKeyOf(el){return el.tagName+":"+(el.dataset.pid||el.dataset.open||el.dataset.sk)}
+function fxFlipPre(host){if(!fxOn()||host.classList.contains("bd-anim")||typeof innerHeight==="undefined")return null;let L=host.querySelectorAll(FX_KEY);if(!L.length||L.length>600)return null;let m=new Map(),H=innerHeight;
+ for(let el of L){let r=el.getBoundingClientRect();if(r.bottom<-80||r.top>H+80||!r.width)continue;let bar=el.querySelector(".bar"),st=el.querySelector(FX_STEP);m.set(fxKeyOf(el),{x:r.left,y:r.top,w:bar?bar.getBoundingClientRect().width:0,s:st?st.textContent:null})}return m.size?m:null}
+function fxFlipPost(host,pre){if(!pre||!fxOn())return;let H=innerHeight,ease="cubic-bezier(.2,.8,.2,1)",dr=FX.drop&&performance.now()-FX.drop.t<6000?FX.drop:null,n=0;
+ for(let el of host.querySelectorAll(FX_KEY)){let k=fxKeyOf(el),o=pre.get(k);if(dr&&el.dataset.pid===dr.pid&&el.matches(".dv-bcard"))o={x:dr.x,y:dr.y,w:0,s:o?.s,drop:1};if(!o)continue;let r=el.getBoundingClientRect();if(r.bottom<0||r.top>H)continue;let dx=o.x-r.left,dy=o.y-r.top;
+  if((Math.abs(dx)>2||Math.abs(dy)>2)&&n<80){n++;el.animate(o.drop?[{transform:`translate(${dx}px,${dy}px) scale(1.04) rotate(-1.5deg)`,boxShadow:"0 18px 40px rgba(15,30,70,.22)"},{transform:"none",boxShadow:"0 0 0 rgba(0,0,0,0)"}]:[{transform:`translate(${dx}px,${dy}px)`},{transform:"none"}],{duration:o.drop?420:360,easing:o.drop?"cubic-bezier(.34,1.32,.5,1)":ease});if(o.drop)FX.drop=null}
+  let bar=o.w&&el.querySelector(".bar");if(bar){let w=bar.getBoundingClientRect().width;if(w>1&&Math.abs(w-o.w)>1){bar.style.transformOrigin="0 50%";bar.animate([{transform:`scaleX(${o.w/w})`},{transform:"none"}],{duration:420,easing:ease})}}
+  if(o.s!=null&&fxFull()){let st=el.querySelector(FX_STEP);if(st&&st.textContent!==o.s)st.animate([{transform:"scale(.82)",opacity:.4},{transform:"scale(1.08)",opacity:1,offset:.6},{transform:"none",opacity:1}],{duration:420,easing:ease})}}}
+/* ---- 6) WIN burst — ปิดงาน WIN สำเร็จ (เฉพาะระดับ "เต็ม") ---- */
+var FX_BURST=["#005CB9","#3E9B5A","#F2B233","#2B5FB4","#A85A28","#E5484D"];
+function fxBurst(x,y){if(!fxFull()||typeof document==="undefined")return;if(x==null){let p=FX.pt&&performance.now()-FX.pt.t<8000?FX.pt:{x:innerWidth/2,y:innerHeight/2};x=p.x;y=p.y}
+ let w=document.createElement("div");w.className="fx-burst";w.setAttribute("aria-hidden","true");w.style.left=x+"px";w.style.top=y+"px";
+ for(let i=0;i<18;i++){let s=document.createElement("i"),a=i/18*Math.PI*2+Math.random()*.3,r=46+Math.random()*44;s.style.background=FX_BURST[i%FX_BURST.length];if(i%3===0)s.style.borderRadius="50%";w.appendChild(s);s.animate([{transform:"translate(-50%,-50%) scale(.4)",opacity:1,easing:"cubic-bezier(.12,.8,.3,1)"},{transform:`translate(calc(-50% + ${Math.cos(a)*r}px),calc(-50% + ${Math.sin(a)*r-18}px)) rotate(${Math.round(Math.random()*240-120)}deg) scale(1)`,opacity:1,offset:.45,easing:"cubic-bezier(.4,0,.8,.6)"},{transform:`translate(calc(-50% + ${Math.cos(a)*r*1.15}px),calc(-50% + ${Math.sin(a)*r+26}px)) rotate(${Math.round(Math.random()*360-180)}deg) scale(.6)`,opacity:0}],{duration:1000+Math.random()*250,fill:"forwards"})}
+ let t=document.createElement("b");t.textContent="WIN!";w.appendChild(t);t.animate([{transform:"translate(-50%,-50%) scale(.3)",opacity:0,easing:"cubic-bezier(.34,1.4,.5,1)"},{transform:"translate(-50%,-120%) scale(1.12)",opacity:1,offset:.3},{transform:"translate(-50%,-140%) scale(1)",opacity:1,offset:.75},{transform:"translate(-50%,-170%) scale(.96)",opacity:0}],{duration:1300,fill:"forwards"});
+ document.body.appendChild(w);setTimeout(()=>w.remove(),1500)}
+if(typeof mSetPStat==="function"&&!mSetPStat.__fx){let o=mSetPStat;mSetPStat=async function(pid,s,...r){let v=await o.call(this,pid,s,...r);if(s==="won")setTimeout(()=>fxBurst(),80);return v};mSetPStat.__fx=1}
+/* ---- ติดตั้งเฟส 2+3 ---- */
+if(typeof document!=="undefined"&&typeof document.addEventListener==="function"){
+ document.addEventListener("pointerdown",fxHoldDown,!0);document.addEventListener("click",fxHoldClick,!0);
+ document.addEventListener("click",e=>{let b=e.target.closest?.("button,a,[role=button]");if(b)FX.last={b,t:performance.now()}},!0);
+ document.addEventListener("pointerup",e=>{FX.pt={x:e.clientX,y:e.clientY,t:performance.now()};let g=document.querySelector(".dv-ghost");if(g&&g.dataset.pid){let r=g.getBoundingClientRect();FX.drop={pid:g.dataset.pid,x:r.left,y:r.top,t:performance.now()}}},!0);
+ document.addEventListener("change",e=>{if(e.target?.matches?.('input[type="file"]')&&e.target.files?.length)FX.up=performance.now()},!0);
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",fxBadgeWatch,{once:!0});else fxBadgeWatch()}
 window.mToast=(msg,err,act)=>{let w=document.getElementById("nine-toasts");if(!w){w=document.createElement("div");w.id="nine-toasts";w.setAttribute("role","status");document.body.appendChild(w)}let t=document.createElement("div");t.className="nine-toast"+(err?" err":"");t.textContent=msg;/* v16.94 ไอคอน ✓ / ! */let ic=document.createElement("i");ic.className="fx-ti";ic.setAttribute("aria-hidden","true");ic.innerHTML=err?'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 7v6M12 16.5v.01"/></svg>':'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path class="fx-ck" d="m5 12 5 5 9-10"/></svg>';t.prepend(ic);let rm=()=>{if(!t.isConnected)return;if(!fxOn()){t.remove();return}t.classList.add("fx-out");setTimeout(()=>t.remove(),220)};if(act){let a=document.createElement("button");a.className="act";a.textContent=act.label;a.onclick=()=>{t.remove();act.fn()};t.appendChild(a)}let x=document.createElement("button");x.textContent="✕";x.setAttribute("aria-label","ปิด");x.onclick=rm;t.appendChild(x);w.appendChild(t);setTimeout(rm,err?15e3:8e3)};
 /* Service Request = ฟอร์มของบริษัทใน Microsoft Lists (ลิงก์ฟอร์มไม่จำกัดสิทธิ์) — ฝังในหน้าเว็บไม่ได้ (SharePoint ห้าม iframe) จึงเปิดแท็บใหม่ แล้วเฝ้าดูรายการใหม่ของผู้ใช้ */
 window.mOpenForm=()=>{window.open(CFG.formUrl||Yh,"_blank");M.formBase=new Set((M.cache?.items||[]).map(i=>String(i.id)));
@@ -7208,5 +7258,44 @@ html.dark .dv-col .t i{background:#2F5C99}html.dark .dv-col.last .t i{background
 html.dark body.ui-glass .bd-calsum span:not(.none){background:rgba(255,255,255,.07)}
 /* เปลี่ยนธีมแบบจางนุ่ม (View Transition ถ้ามี) */
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.35s}
+</style>
+<style id="v1695">
+/* ===== v16.95 FX เฟส 2+3 ===== */
+/* กดค้างเพื่อยืนยัน */
+:is([onclick*="dvCancelReq("],[onclick*="dvCancelDraft("],.dv-no[onclick*="dvDecide("]){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.fx-holding{position:relative;overflow:hidden;isolation:isolate}
+.fx-hf{position:absolute;inset:0;z-index:-1;pointer-events:none;background:currentColor;opacity:.2;transform:scaleX(0);transform-origin:0 50%;transition:transform .18s var(--fx-out),opacity .18s}
+.fx-holding>.fx-hf{transform:scaleX(1);transition:transform var(--fx-hold,650ms) linear}
+.fx-hint{position:fixed;z-index:10050;transform:translate(-50%,-100%);padding:6px 10px;border-radius:9px;background:#141A26;color:#fff;font:600 12px/1.2 inherit;white-space:nowrap;pointer-events:none;box-shadow:0 8px 22px rgba(15,30,70,.25);animation:fxHintIn .2s var(--fx-out)}
+.fx-hint.fx-out{opacity:0;transform:translate(-50%,-80%);transition:opacity .22s,transform .22s}
+@keyframes fxHintIn{from{opacity:0;transform:translate(-50%,-70%) scale(.94)}}
+html.dark .fx-hint{background:#E7ECF6;color:#0B1220}
+/* ป้ายตัวเลขเด้ง + กระดิ่งสั่น */
+.fx-bump{display:inline-block;animation:fxBump .5s var(--fx-spring)}
+@keyframes fxBump{0%{transform:scale(1)}35%{transform:scale(1.45)}65%{transform:scale(.9)}100%{transform:scale(1)}}
+.fx-ring>svg{transform-origin:50% 8%;animation:fxRing .8s cubic-bezier(.36,.07,.19,.97)}
+@keyframes fxRing{10%{transform:rotate(16deg)}25%{transform:rotate(-14deg)}40%{transform:rotate(10deg)}55%{transform:rotate(-7deg)}70%{transform:rotate(4deg)}85%,100%{transform:none}}
+/* แถบความคืบหน้า */
+#fx-bar{position:fixed;left:0;right:0;top:0;height:3px;z-index:10060;pointer-events:none;opacity:0;transition:opacity .3s}
+#fx-bar>i{position:absolute;inset:0;background:linear-gradient(90deg,#2B7BD0,#005CB9 60%,#3E9B5A);transform:scaleX(0);transform-origin:0 50%;border-radius:0 3px 3px 0;box-shadow:0 0 10px rgba(0,92,185,.5)}
+#fx-bar.go{opacity:1}#fx-bar.go>i{transform:scaleX(.88);transition:transform 9s cubic-bezier(.08,.75,.2,1)}
+#fx-bar.go.end{opacity:0;transition:opacity .35s .2s}#fx-bar.go.end>i{transform:scaleX(1);transition:transform .22s var(--fx-out)}
+/* การ์ดที่ลาก "ยกขึ้น" */
+.dv-ghost{animation:fxLift .2s var(--fx-out) forwards}
+@keyframes fxLift{to{scale:1.04;rotate:-1.6deg;box-shadow:0 22px 46px rgba(15,30,70,.26)}}
+/* WIN burst */
+.fx-burst{position:fixed;z-index:10070;width:0;height:0;pointer-events:none}
+.fx-burst>i{position:absolute;left:0;top:0;width:8px;height:12px;border-radius:2px;will-change:transform,opacity}
+.fx-burst>b{position:absolute;left:0;top:0;padding:4px 12px;border-radius:999px;background:#3E9B5A;color:#fff;font:800 15px/1.2 inherit;letter-spacing:.04em;white-space:nowrap;box-shadow:0 10px 24px rgba(62,155,90,.4)}
+/* ช่องค้นหาขยายเมื่อพิมพ์ */
+body:not(.fx-off) .topbar .global-search{transition:width .3s var(--fx-out),box-shadow .2s}
+.topbar .global-search:focus-within{width:min(460px,38vw);box-shadow:0 0 0 3px rgba(0,92,185,.16)}
+/* รูปทีมกางออกเมื่อชี้ */
+body:not(.fx-off) .bd-stack>*{transition:translate .32s var(--fx-spring)}
+.bd-stack:hover>:nth-last-child(2){translate:-8px}.bd-stack:hover>:nth-last-child(3){translate:-16px}.bd-stack:hover>:nth-last-child(4){translate:-24px}.bd-stack:hover>:nth-last-child(5){translate:-32px}.bd-stack:hover>:nth-last-child(6){translate:-40px}.bd-stack:hover>:nth-last-child(n+7){translate:-48px}
+body:not(.fx-off) .bd-people button>:first-child{transition:transform .25s var(--fx-spring)}
+.bd-people button:hover>:first-child{transform:translateY(-3px) scale(1.06)}
+body.fx-off :is(.fx-bump,.fx-ring>svg,.dv-ghost){animation:none!important}body.fx-off .bd-stack>*{translate:none!important}
+@media (prefers-reduced-motion:reduce){.fx-bump,.fx-ring>svg{animation:none}}
 </style>
 </body></html>

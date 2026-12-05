@@ -1,0 +1,10 @@
+const test=require('node:test'),assert=require('node:assert');const fs=require('fs');
+const html=fs.readFileSync(__dirname+'/../index.html','utf8');
+const seg=html.slice(html.indexOf('/* ===== v16.94 FX'),html.indexOf('window.mToast=(msg,err,act)=>'));
+test('กดค้างเพื่อยืนยันเฉพาะงานที่ย้อนยาก (ยกเลิกคำขอ / ไม่อนุมัติ) และคีย์บอร์ดยังใช้ได้',()=>{assert.match(seg,/var FX_HOLD='\[onclick\*="dvCancelReq\("\],\[onclick\*="dvCancelDraft\("\],\.dv-no\[onclick\*="dvDecide\("\]'/);assert.match(seg,/if\(!e\.isTrusted\|\|e\.detail===0\)return;/);assert.match(seg,/fxHint\(b,"กดค้างไว้เพื่อยืนยัน"\)/);assert.ok(html.includes('dvCancelReq(')&&html.includes('class="dv-no" onclick="dvDecide('))});
+test('ป้ายตัวเลขเด้งเฉพาะตอนเพิ่ม และไม่เด้งตอนโหลดหน้า',()=>{assert.match(seg,/if\(n>\(o\|\|0\)&&fxOn\(\)&&warm\)/);assert.match(seg,/performance\.now\(\)-FX\.t0>4000/)});
+test('แถบความคืบหน้าแสดงเฉพาะคำขอที่ผู้ใช้สั่ง (ไม่ขึ้นตอนดึงข้อมูลอัตโนมัติ)',()=>{assert.match(seg,/u=FX\.click&&now-FX\.click\.t<450\|\|FX\.up&&now-FX\.up<4000/);assert.match(seg,/setTimeout\(\(\)=>\{shown=!0;fxBar\(1\)\},250\)/)});
+test('FLIP ทำงานเฉพาะหน้าเดิม (ไม่ซ้อนกับแอนิเมชันเข้าหน้า) และจำกัดจำนวน',()=>{assert.match(html,/if\(this\.__pg===pg&&typeof fxFlipPre==='function'\)fl=fxFlipPre\(this\)/);assert.match(seg,/host\.classList\.contains\("bd-anim"\)/);assert.match(seg,/L\.length>600/);assert.match(seg,/n<80/)});
+test('WIN burst เฉพาะระดับเอฟเฟกต์ "เต็ม" และหลังบันทึกสำเร็จ',()=>{assert.match(seg,/function fxFull\(\)\{return fxLevel\(\)==="full"&&!fxRM\(\)\}/);assert.match(seg,/let v=await o\.call\(this,pid,s,\.\.\.r\);if\(s==="won"\)/)});
+test('ไม่มี "new MutationObserver(" ในโมดูล FX (ชุดทดสอบ UI จับตัวแรกของไฟล์)',()=>{assert.doesNotMatch(seg,/new MutationObserver\(/)});
+test('CSS เฟส 2+3 ใช้ transform/opacity/translate/scale',()=>{const css=html.slice(html.indexOf('<style id="v1695">'),html.indexOf('</style>',html.indexOf('<style id="v1695">')));for(const k of css.match(/@keyframes \w+\{[^@]*?\}\}/g)||[])assert.doesNotMatch(k,/(width|height|left|top|margin)\s*:/,k);assert.match(css,/body\.fx-off/)});
