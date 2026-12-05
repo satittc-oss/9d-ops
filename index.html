@@ -4385,7 +4385,7 @@ function mDashRender(){let importable=new Set(mImportCandidates().map(mImportKey
 function mNavInject(){return;/* v15: Teams Monitor รวมอยู่ในแดชบอร์ดแล้ว */if(M.role==="sales"||M.role==="viewer"||document.getElementById("nav-teams"))return;let items=[...document.querySelectorAll(".sidebar .nav-item")],ref=items.find(x=>x.textContent.includes("ติดตาม Sales"))||items.pop();if(!ref)return;
  let n=document.createElement("button");n.id="nav-teams";n.type="button";n.className="nav-item";n.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg><span>Teams Monitor</span>';n.onclick=()=>mDash();ref.after(n)}
 /* แจ้งเตือนมุมขวาล่าง (ใช้กับงานอัตโนมัติ) */
-var M_VER="v16.95";
+var M_VER="v16.96";
 /* เติม Project Code อัตโนมัติเมื่อเปิดหน้าต่าง Service Request (ช่องว่างเท่านั้น, แก้ได้) */
 function mCodeAuto(){let el=[...document.querySelectorAll("input[name=code]")].find(x=>!x.closest("#dashv"));if(!el||el.dataset.auto)return;el.dataset.auto="1";mCodeDupWatch(el);mOnBehalfUI(el);if(el.value||!M.profile)return;
  let r;try{r=mNextCode(M.profile.email,M.profile.name)}catch(e){console.warn("[9D] code",e);return}
@@ -7250,7 +7250,7 @@ html.dark .fx-sk{background:rgba(255,255,255,.06)}html.dark .fx-sk::after{backgr
 html.dark .nine-toast{background:rgba(30,40,62,.96)!important;box-shadow:0 18px 40px -16px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.06)!important}
 html.dark :is(input,select,textarea){color-scheme:dark}
 html.dark body.ui-glass #dashv,html.dark body.ui-glass #dashv.bd-on{background:transparent!important}
-html.dark .brand-logo-frame{background:#fff;border-radius:14px;padding:6px 10px}
+html.dark .sidebar .brand-logo-frame{background:#fff!important;border-radius:6px!important;box-shadow:0 0 0 9px #fff,0 8px 22px 6px rgba(0,0,0,.35)!important;margin-top:8px!important;margin-bottom:20px!important}html.dark .app-shell .sidebar .brand-logo-frame::before{content:none!important}
 html.dark body.ui-glass :is(.bd-peach,#dashv .dv-head .dv-new,.main-content>.page-heading button.primary){background:#fff!important;color:#005CB9!important}
 html.dark body.ui-glass #dashv .dv-head .dv-seg>button.on{background:#fff!important;color:#005CB9!important}
 html.dark body.ui-glass .bd-v1 .bd-vt i{background:#2F5C99}html.dark body.ui-glass .bd-v3 .bd-vt i{background:#2E7A52}
